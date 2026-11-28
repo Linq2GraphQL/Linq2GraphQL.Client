@@ -118,6 +118,11 @@ Behaviour changes that callers may notice. None of them changes a public signatu
 
 ### Fixed
 
+- Standalone clients now compile in a project without Nerdbank.GitVersioning. The runtime copy read
+  its User-Agent version from `ThisAssembly`, which only the packages have, so the build failed with
+  CS0103 (`The name 'ThisAssembly' does not exist`). The copy now uses `RuntimeInfo.Version`; the
+  packages still send their file version. CI builds the standalone test client in a project outside
+  the repository (`scripts/check-standalone-build.ps1`) so this stays caught.
 - The safe-mode schema cache key includes the schema type, so clients with their own runtime copy
   that share an `IMemoryCache` and an endpoint no longer read each other's cached schema
   (`InvalidCastException`).

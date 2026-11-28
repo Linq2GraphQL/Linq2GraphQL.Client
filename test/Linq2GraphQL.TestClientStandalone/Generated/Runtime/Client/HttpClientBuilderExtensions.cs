@@ -21,7 +21,7 @@ namespace Linq2GraphQL.TestClientStandalone.Runtime;
 public static class HttpClientBuilderExtensions
 {
     private const string userAgentName = "Linq2GraphQL";
-    private static readonly string userAgentVersion = ThisAssembly.AssemblyFileVersion;
+    private static readonly string userAgentVersion = RuntimeInfo.Version;
 
     public static IHttpClientBuilder WithHttpClient<T>(
         this IGraphClientBuilder<T> clientBuilder,

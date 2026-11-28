@@ -72,3 +72,9 @@ jobs:
       - name: Check checked-in test clients
         shell: pwsh
         run: ./scripts/regenerate-test-clients.ps1 -Check
+
+      # Builds the standalone test client in a project outside the repository, without
+      # Directory.Build.* and Nerdbank.GitVersioning, as an app using a standalone client would.
+      - name: Build standalone client on its own
+        shell: pwsh
+        run: ./scripts/check-standalone-build.ps1
