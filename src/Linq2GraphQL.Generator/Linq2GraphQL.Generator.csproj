@@ -74,12 +74,14 @@
     <!--
       Standalone mode writes a copy of the runtime next to the generated client. The
       runtime source is embedded from the same commit as the templates, so the two always match.
-      Assembly.cs only holds InternalsVisibleTo for the package assemblies and is not copied. The
+      Assembly.cs only holds InternalsVisibleTo for the package assemblies and is not copied. Nor is
+      RuntimeInfo.cs, which reads the package version from Nerdbank.GitVersioning (ThisAssembly); the
+      generator writes a RuntimeInfo of its own for the copy (StandaloneRuntime.InfoFile). The
       agent tools (Linq2GraphQL.Client.AI) are copied only for clients generated in agent mode.
     -->
     <ItemGroup>
         <EmbeddedResource Include="..\Linq2GraphQL.Client\**\*.cs"
-                          Exclude="..\Linq2GraphQL.Client\bin\**;..\Linq2GraphQL.Client\obj\**;..\Linq2GraphQL.Client\Assembly.cs"
+                          Exclude="..\Linq2GraphQL.Client\bin\**;..\Linq2GraphQL.Client\obj\**;..\Linq2GraphQL.Client\Assembly.cs;..\Linq2GraphQL.Client\RuntimeInfo.cs"
                           LogicalName="Runtime/Client/%(RecursiveDir)%(Filename)%(Extension)"/>
         <EmbeddedResource Include="..\Linq2GraphQL.Client.Subscriptions\**\*.cs"
                           Exclude="..\Linq2GraphQL.Client.Subscriptions\bin\**;..\Linq2GraphQL.Client.Subscriptions\obj\**;..\Linq2GraphQL.Client.Subscriptions\Assembly.cs"

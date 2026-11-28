@@ -18,5 +18,5 @@ namespace Linq2GraphQL.TestClientStandalone.Runtime;
 /// </summary>
 public static class RuntimeInfo
 {
-    public const string Version = "1.0.96-prerelease";
+    public const string Version = "1.0.102-prerelease";
 }
