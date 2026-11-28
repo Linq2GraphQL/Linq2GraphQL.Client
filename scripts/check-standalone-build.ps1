@@ -12,7 +12,7 @@
     This script copies the generated client into a new folder in the temp directory, writes a project
     that references only the packages listed in its Runtime/RuntimeInfo.cs, stops MSBuild from picking
     up Directory.Build.* or Directory.Packages.props from parent folders, and builds it. Implicit usings
-    are on, as in a new SDK-style project: the generated client files (not the runtime copy) rely on them.
+    are off, so a generated file that relies on them fails here.
 
 .EXAMPLE
     ./scripts/check-standalone-build.ps1
@@ -61,7 +61,7 @@ try {
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
+        <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>disable</Nullable>
         <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     </PropertyGroup>

@@ -118,6 +118,10 @@ Behaviour changes that callers may notice. None of them changes a public signatu
 
 ### Fixed
 
+- Generated clients now compile in a project with `<ImplicitUsings>disable</ImplicitUsings>`. Generated
+  files used `Func<>`, `HttpClient`, `CancellationToken` and other types from the implicit usings without
+  a `using`; each file now writes out the ones it needs, as the standalone runtime copy already did. The
+  test clients build with implicit usings off, and so does `scripts/check-standalone-build.ps1`.
 - Standalone clients now compile in a project without Nerdbank.GitVersioning. The runtime copy read
   its User-Agent version from `ThisAssembly`, which only the packages have, so the build failed with
   CS0103 (`The name 'ThisAssembly' does not exist`). The copy now uses `RuntimeInfo.Version`; the
