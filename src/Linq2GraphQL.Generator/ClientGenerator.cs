@@ -37,7 +37,8 @@ namespace Linq2GraphQL.Generator
 
 ";
 
-            content = infoText + content;
+            // The project the client lands in may have ImplicitUsings disabled.
+            content = infoText + ImplicitUsings.Missing(content) + content;
             entries.Add(new FileEntry { Content = content, DirectoryName = directory, FileName = fileName });
         }
 

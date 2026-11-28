@@ -5,6 +5,12 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using System;
 using System.Text.Json;
 using System.Text.Json.Nodes;

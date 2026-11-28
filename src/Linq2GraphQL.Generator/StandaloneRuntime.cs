@@ -33,15 +33,6 @@ internal static class StandaloneRuntime
     private static readonly string[] SubscriptionsPackages = ["Websocket.Client"];
     private static readonly string[] AgentPackages = ["GraphQL-Parser", "Microsoft.Extensions.AI.Abstractions"];
 
-    /// <summary>
-    /// The runtime project has ImplicitUsings enabled, the project the copy lands in might not.
-    /// </summary>
-    private static readonly string[] ImplicitUsings =
-    [
-        "System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading",
-        "System.Threading.Tasks"
-    ];
-
     public static string Version { get; } =
         typeof(StandaloneRuntime).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
             ?.InformationalVersion.Split('+')[0] ?? "unknown";
@@ -90,7 +81,7 @@ internal static class StandaloneRuntime
             {
                 DirectoryName = Path.GetDirectoryName(path).Replace('\\', '/'),
                 FileName = Path.GetFileName(path),
-                Content = Header + MissingImplicitUsings(source) + RewriteNamespaces(source, namespaceName)
+                Content = Header + ImplicitUsings.Missing(source) + RewriteNamespaces(source, namespaceName)
             };
         }
 
@@ -111,15 +102,6 @@ internal static class StandaloneRuntime
         #nullable disable
 
         """;
-
-    private static string MissingImplicitUsings(string source)
-    {
-        var missing = ImplicitUsings
-            .Where(e => !Regex.IsMatch(source, $@"^\s*using {Regex.Escape(e)};", RegexOptions.Multiline))
-            .Select(e => $"using {e};\n");
-
-        return string.Concat(missing);
-    }
 
     private static string InfoFile(string namespaceName, bool includeSubscriptions, bool includeAgent)
     {
