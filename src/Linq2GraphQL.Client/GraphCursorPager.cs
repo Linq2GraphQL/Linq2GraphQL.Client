@@ -90,6 +90,7 @@ public class GraphCursorPager<T, TResult> where T : ICursorPaging
     /// the pager is then left on the last page that was read.
     /// </summary>
     /// <param name="maxPages">Stop after this many pages even if the server reports more.</param>
+    /// <param name="cancellationToken">Cancels the page request in progress.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxPages"/> is less than 1.</exception>
     public async IAsyncEnumerable<TResult> GetAllPagesAsync(int? maxPages = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -116,6 +117,7 @@ public class GraphCursorPager<T, TResult> where T : ICursorPaging
     /// extensions are kept. Paging stops after the first page that has errors or no data.
     /// </summary>
     /// <param name="maxPages">Stop after this many pages even if the server reports more.</param>
+    /// <param name="cancellationToken">Cancels the page request in progress.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxPages"/> is less than 1.</exception>
     public async IAsyncEnumerable<GraphResult<TResult>> GetAllPagesWithResultAsync(int? maxPages = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)

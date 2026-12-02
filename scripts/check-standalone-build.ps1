@@ -12,7 +12,10 @@
     This script copies the generated client into a new folder in the temp directory, writes a project
     that references only the packages listed in its Runtime/RuntimeInfo.cs, stops MSBuild from picking
     up Directory.Build.* or Directory.Packages.props from parent folders, and builds it. Implicit usings
-    are off, so a generated file that relies on them fails here.
+    are off, so a generated file that relies on them fails here. XML documentation is on with warnings as
+    errors, as in a project that publishes the client as a package, so a doc comment that does not compile
+    in the copy (a missing param tag, a cref that only resolves under the package namespace) fails here.
+    Missing documentation (CS1591) stays allowed: most generated members have none.
 
 .EXAMPLE
     ./scripts/check-standalone-build.ps1
@@ -64,6 +67,9 @@ try {
         <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>disable</Nullable>
         <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <NoWarn>`$(NoWarn);CS1591</NoWarn>
     </PropertyGroup>
     <ItemGroup>
 $references
