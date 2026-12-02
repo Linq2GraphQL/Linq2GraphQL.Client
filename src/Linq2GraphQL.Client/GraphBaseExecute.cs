@@ -1,4 +1,5 @@
 using Linq2GraphQL.Client.Schema;
+using Linq2GraphQL.Client.Visitors;
 using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Text.Json;
@@ -26,7 +27,9 @@ public abstract class GraphBaseExecute<T, TResult>
         this.QueryNode = queryNode;
         // Identity selector (r => r) is the common case — skip the expression compilation;
         // ConvertResult already handles a null mapper as identity.
-        this.mapper = selector == null || selector.Body == selector.Parameters[0] ? null : selector.Compile();
+        this.mapper = selector == null || selector.Body == selector.Parameters[0]
+            ? null
+            : NullPropagatingVisitor.Rewrite(selector).Compile();
         this.selector = selector;
         queryExecutor = new QueryExecutor<T>(client);
     }

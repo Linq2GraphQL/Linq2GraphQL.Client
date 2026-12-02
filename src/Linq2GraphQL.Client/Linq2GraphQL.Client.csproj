@@ -13,10 +13,12 @@
         <Copyright>Copyright 2023 (c) Joakim Dangården. All rights reserved.</Copyright>
         <PackageTags>Linq GraphQL Client</PackageTags>
         <PackageIcon>icon.png</PackageIcon>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
 
     <ItemGroup>
         <None Include="..\..\icon.png" Pack="true" PackagePath="\" Visible="false"/>
+        <None Include="README.md" Pack="true" PackagePath="\"/>
     </ItemGroup>
 
     <ItemGroup>

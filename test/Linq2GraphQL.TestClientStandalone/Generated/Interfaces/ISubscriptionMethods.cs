@@ -23,17 +23,16 @@ namespace Linq2GraphQL.TestClientStandalone;
 public interface ISubscriptionMethods
 {
     /// <summary>
-    /// Executes customerAdded GraphQL operation
+    /// Executes the customerAdded GraphQL operation
     /// </summary>
-    /// <param name="customerAdded">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphSubscription<Customer></returns>
+    /// <returns>A <see cref="GraphSubscription{T}"/> for the <c>customerAdded</c> field. Nothing is sent until it is executed.</returns>
     GraphSubscription<Customer> CustomerAdded();
 
     /// <summary>
-    /// Executes customerNameAdded GraphQL operation
+    /// Executes the customerNameAdded GraphQL operation
     /// </summary>
-    /// <param name="customerNameAdded">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphSubscription<Customer></returns>
+    /// <param name="name"></param>
+    /// <returns>A <see cref="GraphSubscription{T}"/> for the <c>customerNameAdded</c> field. Nothing is sent until it is executed.</returns>
     GraphSubscription<Customer> CustomerNameAdded(string name = null);
 
 }

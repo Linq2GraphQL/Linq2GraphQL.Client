@@ -95,5 +95,13 @@ public class SdlInputTests
         new("TestNs", "TestClient", true, EnumGeneratorStrategy.FailIfMissing, nullable, includeDeprecated);
 
     private static Dictionary<string, string> Files(List<FileEntry> entries) =>
-        entries.ToDictionary(e => $"{e.DirectoryName}/{e.FileName}", e => e.Content);
+        entries.ToDictionary(e => $"{e.DirectoryName}/{e.FileName}",
+            e => e.FileName == ClientGenerator.SchemaFileName ? DefinitionsInAnyOrder(e.Content) : e.Content);
+
+    /// <summary>
+    /// schema.graphql lists the types in the order the source gave them, and introspection and SDL order them
+    /// differently, so the definitions are compared as a set.
+    /// </summary>
+    private static string DefinitionsInAnyOrder(string sdl) =>
+        string.Join("\n\n", sdl.ReplaceLineEndings("\n").Trim().Split("\n\n").Order(StringComparer.Ordinal));
 }

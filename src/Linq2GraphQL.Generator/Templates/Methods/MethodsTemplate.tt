@@ -28,7 +28,7 @@ public class <#= ClassName #> : I<#= ClassName #>
 <# foreach (var field in methodsType.AllFields) { 
     var coreType = field.CoreType; #>
     /// <summary>
-    /// Executes <#= field.Name #> GraphQL operation
+    /// <#= field.HasDescription ? field.SummaryDescription : "Executes the " + field.Name + " GraphQL operation" #>
     /// </summary>
 <# if (field.IsDeprecated) { #>
     /// <remarks>
@@ -36,8 +36,10 @@ public class <#= ClassName #> : I<#= ClassName #>
     /// </remarks>
     [Obsolete("<#= field.DeprecationReason #>")]
 <# } #>
-    /// <param name="<#= field.CSharpName.ToCamelCase() #>">The operation parameters</param>
-    /// <returns>GraphQL query result of type <#= GetReturnTypeString(field) #></returns>
+<# foreach (var arg in field.Args) { #>
+    /// <param name="<#= arg.Name.ToCamelCase() #>"><#= arg.SummaryDescription ?? "" #></param>
+<# } #>
+    /// <returns>A <see cref="<#= GetReturnTypeString(field).Split('<')[0] #>{T}"/> for the <c><#= field.Name #></c> field. Nothing is sent until it is executed.</returns>
 <# if (field.HasDescriptionAttribute) { #>
     <#= field.DescriptionAttribute #>
 <# } #>

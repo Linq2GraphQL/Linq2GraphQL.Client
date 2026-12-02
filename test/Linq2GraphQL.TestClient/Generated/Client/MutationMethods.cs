@@ -33,10 +33,10 @@ public class MutationMethods : IMutationMethods
     }
 
     /// <summary>
-    /// Executes setName GraphQL operation
+    /// Executes the setName GraphQL operation
     /// </summary>
-    /// <param name="setName">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<string></returns>
+    /// <param name="name"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>setName</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<string> SetName(string name = null)
     {
         var arguments = new List<ArgumentValue>
@@ -48,10 +48,10 @@ public class MutationMethods : IMutationMethods
     }
 
     /// <summary>
-    /// Executes addCustomer GraphQL operation
+    /// Executes the addCustomer GraphQL operation
     /// </summary>
-    /// <param name="addCustomer">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Customer></returns>
+    /// <param name="customer"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>addCustomer</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<Customer> AddCustomer(CustomerInput customer = null)
     {
         var arguments = new List<ArgumentValue>

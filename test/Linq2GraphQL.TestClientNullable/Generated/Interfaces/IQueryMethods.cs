@@ -22,63 +22,55 @@ namespace Linq2GraphQL.TestClientNullable;
 public interface IQueryMethods
 {
     /// <summary>
-    /// Executes item GraphQL operation
+    /// Executes the item GraphQL operation
     /// </summary>
-    /// <param name="item">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Item></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>item</c> field. Nothing is sent until it is executed.</returns>
     GraphQuery<Item> Item();
 
     /// <summary>
-    /// Executes itemDraft GraphQL operation
+    /// Executes the itemDraft GraphQL operation
     /// </summary>
     /// <remarks>
     /// This operation is deprecated: This is an really old method! please d not use it!!
     /// </remarks>
     [Obsolete("This is an really old method! please d not use it!!")]
-    /// <param name="itemDraft">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Item></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>itemDraft</c> field. Nothing is sent until it is executed.</returns>
     GraphQuery<Item> ItemDraft();
 
     /// <summary>
-    /// Executes customerList GraphQL operation
+    /// Executes the customerList GraphQL operation
     /// </summary>
-    /// <param name="customerList">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<List<Customer>></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerList</c> field. Nothing is sent until it is executed.</returns>
     GraphQuery<List<Customer>> CustomerList();
 
     /// <summary>
-    /// Executes customerNullable GraphQL operation
+    /// Executes the customerNullable GraphQL operation
     /// </summary>
-    /// <param name="customerNullable">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Customer?></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerNullable</c> field. Nothing is sent until it is executed.</returns>
     GraphQuery<Customer?> CustomerNullable();
 
     /// <summary>
-    /// Executes customerListAllNullable GraphQL operation
+    /// Executes the customerListAllNullable GraphQL operation
     /// </summary>
-    /// <param name="customerListAllNullable">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<List<Customer?>?></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerListAllNullable</c> field. Nothing is sent until it is executed.</returns>
     GraphQuery<List<Customer?>?> CustomerListAllNullable();
 
     /// <summary>
-    /// Executes customerListNullable GraphQL operation
+    /// Executes the customerListNullable GraphQL operation
     /// </summary>
-    /// <param name="customerListNullable">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<List<Customer>?></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerListNullable</c> field. Nothing is sent until it is executed.</returns>
     GraphQuery<List<Customer>?> CustomerListNullable();
 
     /// <summary>
-    /// Executes customerListInList GraphQL operation
+    /// Executes the customerListInList GraphQL operation
     /// </summary>
-    /// <param name="customerListInList">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<List<List<Customer>>></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerListInList</c> field. Nothing is sent until it is executed.</returns>
     GraphQuery<List<List<Customer>>> CustomerListInList();
 
     /// <summary>
-    /// Executes person GraphQL operation
+    /// Executes the person GraphQL operation
     /// </summary>
-    /// <param name="person">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Person></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>person</c> field. Nothing is sent until it is executed.</returns>
     GraphQuery<Person> Person();
 
 }
