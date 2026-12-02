@@ -8,8 +8,11 @@ public static class Helpers
     internal static string SummarySafe(string text)
     {
         if (string.IsNullOrEmpty(text)) { return text; }
-        return Regex.Replace(text, @"\r\n?|\n", Environment.NewLine + "/// ");
+        return Regex.Replace(XmlEscape(text), @"\r\n?|\n", Environment.NewLine + "/// ");
     }
+
+    internal static string XmlEscape(string text) =>
+        text?.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
     /// <summary>
     /// A <c>[Description]</c> attribute carrying the schema description, or an empty string when there is

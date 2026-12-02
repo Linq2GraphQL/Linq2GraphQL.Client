@@ -89,6 +89,7 @@
         <EmbeddedResource Include="..\Linq2GraphQL.Client.AI\**\*.cs"
                           Exclude="..\Linq2GraphQL.Client.AI\bin\**;..\Linq2GraphQL.Client.AI\obj\**"
                           LogicalName="Runtime/AI/%(RecursiveDir)%(Filename)%(Extension)"/>
+        <EmbeddedResource Include="..\Linq2GraphQL.Client\README.md" LogicalName="ClientReadme/README.md"/>
     </ItemGroup>
 
     <!--

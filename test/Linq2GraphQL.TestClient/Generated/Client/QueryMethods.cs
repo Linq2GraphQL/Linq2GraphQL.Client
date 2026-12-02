@@ -33,10 +33,10 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes hello GraphQL operation
+    /// Executes the hello GraphQL operation
     /// </summary>
-    /// <param name="hello">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<string></returns>
+    /// <param name="name"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>hello</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<string> Hello(string name = null)
     {
         var arguments = new List<ArgumentValue>
@@ -48,10 +48,10 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes raiseError GraphQL operation
+    /// Executes the raiseError GraphQL operation
     /// </summary>
-    /// <param name="raiseError">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<string></returns>
+    /// <param name="message"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>raiseError</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<string> RaiseError(string message = null)
     {
         var arguments = new List<ArgumentValue>
@@ -63,10 +63,9 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes raiseAuthError GraphQL operation
+    /// Executes the raiseAuthError GraphQL operation
     /// </summary>
-    /// <param name="raiseAuthError">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<string></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>raiseAuthError</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<string> RaiseAuthError()
     {
         var arguments = new List<ArgumentValue>
@@ -77,10 +76,9 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes customerReturnNull GraphQL operation
+    /// Executes the customerReturnNull GraphQL operation
     /// </summary>
-    /// <param name="customerReturnNull">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Customer></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerReturnNull</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<Customer> CustomerReturnNull()
     {
         var arguments = new List<ArgumentValue>
@@ -91,10 +89,9 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes customers GraphQL operation
+    /// Executes the customers GraphQL operation
     /// </summary>
-    /// <param name="customers">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<List<Customer>></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customers</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<List<Customer>> Customers()
     {
         var arguments = new List<ArgumentValue>
@@ -105,10 +102,13 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes ordersNoBackwardPagination GraphQL operation
+    /// Executes the ordersNoBackwardPagination GraphQL operation
     /// </summary>
-    /// <param name="ordersNoBackwardPagination">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<OrdersNoBackwardPaginationConnection></returns>
+    /// <param name="first">Returns the first _n_ elements from the list.</param>
+    /// <param name="after">Returns the elements in the list that come after the specified cursor.</param>
+    /// <param name="where"></param>
+    /// <param name="order"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>ordersNoBackwardPagination</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<OrdersNoBackwardPaginationConnection> OrdersNoBackwardPagination([global::System.ComponentModel.Description("Returns the first _n_ elements from the list.")] int? first = null, [global::System.ComponentModel.Description("Returns the elements in the list that come after the specified cursor.")] string after = null, OrderFilterInput where = null, List<OrderSortInput> order = null)
     {
         var arguments = new List<ArgumentValue>
@@ -123,10 +123,15 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes ordersNoTotalCount GraphQL operation
+    /// Executes the ordersNoTotalCount GraphQL operation
     /// </summary>
-    /// <param name="ordersNoTotalCount">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphCursorQuery<OrdersNoTotalCountConnection></returns>
+    /// <param name="first">Returns the first _n_ elements from the list.</param>
+    /// <param name="after">Returns the elements in the list that come after the specified cursor.</param>
+    /// <param name="last">Returns the last _n_ elements from the list.</param>
+    /// <param name="before">Returns the elements in the list that come before the specified cursor.</param>
+    /// <param name="where"></param>
+    /// <param name="order"></param>
+    /// <returns>A <see cref="GraphCursorQuery{T}"/> for the <c>ordersNoTotalCount</c> field. Nothing is sent until it is executed.</returns>
     public GraphCursorQuery<OrdersNoTotalCountConnection> OrdersNoTotalCount([global::System.ComponentModel.Description("Returns the first _n_ elements from the list.")] int? first = null, [global::System.ComponentModel.Description("Returns the elements in the list that come after the specified cursor.")] string after = null, [global::System.ComponentModel.Description("Returns the last _n_ elements from the list.")] int? last = null, [global::System.ComponentModel.Description("Returns the elements in the list that come before the specified cursor.")] string before = null, OrderFilterInput where = null, List<OrderSortInput> order = null)
     {
         var arguments = new List<ArgumentValue>
@@ -143,10 +148,15 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes orders GraphQL operation
+    /// Executes the orders GraphQL operation
     /// </summary>
-    /// <param name="orders">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphCursorQuery<OrdersConnection></returns>
+    /// <param name="first">Returns the first _n_ elements from the list.</param>
+    /// <param name="after">Returns the elements in the list that come after the specified cursor.</param>
+    /// <param name="last">Returns the last _n_ elements from the list.</param>
+    /// <param name="before">Returns the elements in the list that come before the specified cursor.</param>
+    /// <param name="where"></param>
+    /// <param name="order"></param>
+    /// <returns>A <see cref="GraphCursorQuery{T}"/> for the <c>orders</c> field. Nothing is sent until it is executed.</returns>
     public GraphCursorQuery<OrdersConnection> Orders([global::System.ComponentModel.Description("Returns the first _n_ elements from the list.")] int? first = null, [global::System.ComponentModel.Description("Returns the elements in the list that come after the specified cursor.")] string after = null, [global::System.ComponentModel.Description("Returns the last _n_ elements from the list.")] int? last = null, [global::System.ComponentModel.Description("Returns the elements in the list that come before the specified cursor.")] string before = null, OrderFilterInput where = null, List<OrderSortInput> order = null)
     {
         var arguments = new List<ArgumentValue>
@@ -163,10 +173,15 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes animals GraphQL operation
+    /// Executes the animals GraphQL operation
     /// </summary>
-    /// <param name="animals">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphCursorQuery<AnimalsConnection></returns>
+    /// <param name="first">Returns the first _n_ elements from the list.</param>
+    /// <param name="after">Returns the elements in the list that come after the specified cursor.</param>
+    /// <param name="last">Returns the last _n_ elements from the list.</param>
+    /// <param name="before">Returns the elements in the list that come before the specified cursor.</param>
+    /// <param name="where"></param>
+    /// <param name="order"></param>
+    /// <returns>A <see cref="GraphCursorQuery{T}"/> for the <c>animals</c> field. Nothing is sent until it is executed.</returns>
     public GraphCursorQuery<AnimalsConnection> Animals([global::System.ComponentModel.Description("Returns the first _n_ elements from the list.")] int? first = null, [global::System.ComponentModel.Description("Returns the elements in the list that come after the specified cursor.")] string after = null, [global::System.ComponentModel.Description("Returns the last _n_ elements from the list.")] int? last = null, [global::System.ComponentModel.Description("Returns the elements in the list that come before the specified cursor.")] string before = null, IAnimalFilterInput where = null, List<IAnimalSortInput> order = null)
     {
         var arguments = new List<ArgumentValue>
@@ -183,10 +198,15 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes ordersOffsetPaging GraphQL operation
+    /// Executes the ordersOffsetPaging GraphQL operation
     /// </summary>
-    /// <param name="ordersOffsetPaging">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphCursorQuery<OrdersOffsetPagingConnection></returns>
+    /// <param name="first">Returns the first _n_ elements from the list.</param>
+    /// <param name="after">Returns the elements in the list that come after the specified cursor.</param>
+    /// <param name="last">Returns the last _n_ elements from the list.</param>
+    /// <param name="before">Returns the elements in the list that come before the specified cursor.</param>
+    /// <param name="where"></param>
+    /// <param name="order"></param>
+    /// <returns>A <see cref="GraphCursorQuery{T}"/> for the <c>ordersOffsetPaging</c> field. Nothing is sent until it is executed.</returns>
     public GraphCursorQuery<OrdersOffsetPagingConnection> OrdersOffsetPaging([global::System.ComponentModel.Description("Returns the first _n_ elements from the list.")] int? first = null, [global::System.ComponentModel.Description("Returns the elements in the list that come after the specified cursor.")] string after = null, [global::System.ComponentModel.Description("Returns the last _n_ elements from the list.")] int? last = null, [global::System.ComponentModel.Description("Returns the elements in the list that come before the specified cursor.")] string before = null, OrderFilterInput where = null, List<OrderSortInput> order = null)
     {
         var arguments = new List<ArgumentValue>

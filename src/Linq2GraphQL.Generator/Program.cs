@@ -207,6 +207,12 @@ internal class Program
             foreach (var entry in dirName)
             {
                 var filePath = Path.Combine(directory, entry.FileName);
+                if (IsSomeoneElsesFile(filePath, entry))
+                {
+                    Console.WriteLine($"Skipped {filePath}: it exists and was not written by Linq2GraphQL");
+                    continue;
+                }
+
                 await File.WriteAllTextAsync(filePath, entry.Content.ReplaceLineEndings("\n"));
             }
         }
@@ -222,4 +228,12 @@ internal class Program
             }
         }
     }
+
+    /// <summary>
+    /// The README.md and schema.graphql in the output root may collide with a project's own files when the output
+    /// folder is the project folder, so they only replace a file this generator wrote.
+    /// </summary>
+    private static bool IsSomeoneElsesFile(string filePath, FileEntry entry) =>
+        entry.DirectoryName == "" && File.Exists(filePath) &&
+        File.ReadLines(filePath).FirstOrDefault() != new StringReader(entry.Content).ReadLine();
 }
