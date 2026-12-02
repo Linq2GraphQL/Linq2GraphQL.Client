@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 namespace Linq2GraphQL.TestClientStandalone.Runtime;
 
 /// <summary>
-/// Implemented by every generated client: access to its <see cref="Client.GraphClient"/>, and a way to derive a
+/// Implemented by every generated client: access to its <see cref="GraphClient"/>, and a way to derive a
 /// client of the same type with an extra request hook. Lets other packages work with any generated client
 /// generically, for example to execute queries with a per-user token.
 /// </summary>

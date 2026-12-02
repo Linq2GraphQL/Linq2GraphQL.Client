@@ -48,7 +48,10 @@ internal static class GraphEnvelopeReader
         return new BatchEnvelope(isEnvelope, sink.HasData, errors ?? [], extensions);
     }
 
+    /// <param name="utf8">The response body.</param>
     /// <param name="name">Root field to read, or <c>null</c> to read the whole <c>data</c> value.</param>
+    /// <param name="options">Options for deserializing the data.</param>
+    /// <param name="isEnvelope">Set when the body carried <c>data</c> or <c>errors</c>.</param>
     private static GraphResult<T> ReadCore<T>(ReadOnlySpan<byte> utf8, string name, JsonSerializerOptions options,
         out bool isEnvelope)
     {
@@ -221,6 +224,8 @@ internal interface IGraphBatchSlot
 
 /// <param name="IsEnvelope">The body carried <c>data</c> or <c>errors</c>: it is a GraphQL response.</param>
 /// <param name="HasData"><c>data</c> was an object, so the operation executed (fully or in part).</param>
+/// <param name="Errors">The response's <c>errors</c>, empty when it had none.</param>
+/// <param name="Extensions">The response's <c>extensions</c>, or <c>null</c>.</param>
 internal sealed record BatchEnvelope(
     bool IsEnvelope,
     bool HasData,

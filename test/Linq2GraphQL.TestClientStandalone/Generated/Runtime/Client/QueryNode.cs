@@ -220,6 +220,7 @@ public class QueryNode
     }
 
 
+    /// <param name="indent">Put in front of every line this node renders.</param>
     /// <param name="variablePrefix">Put in front of every variable name, so several queries can share one document.</param>
     /// <param name="alias">The alias of this node, in place of <see cref="Alias"/>.</param>
     internal string GetQueryString(string indent = "", string variablePrefix = "", string alias = null)

@@ -25,7 +25,9 @@ public static class Utilities
             arguments.Select(argument => (argument.VariableName, argument.GraphType)).ToList(), selections);
     }
 
+    /// <param name="operationType">Gives the operation keyword.</param>
     /// <param name="variables">The declared variables: their names as the selections use them, and their GraphQL types.</param>
+    /// <param name="selections">The root fields, already rendered.</param>
     internal static string GetOperationText(OperationType operationType,
         IReadOnlyList<(string Name, string GraphType)> variables, string selections)
     {

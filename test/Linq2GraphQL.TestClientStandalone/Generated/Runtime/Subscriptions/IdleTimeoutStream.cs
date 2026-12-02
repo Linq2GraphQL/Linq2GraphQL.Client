@@ -29,6 +29,8 @@ internal sealed class IdleTimeoutStream : Stream
     private readonly TimeProvider timeProvider;
     private bool disposed;
 
+    /// <param name="inner">The response stream to read from.</param>
+    /// <param name="idleTimeout">How long a read may wait for data before the stream fails.</param>
     /// <param name="timeProvider">Clock driving the idle timer; <see cref="TimeProvider.System" /> when null.
     /// Tests pass a fake provider so the timer only advances when they say so.</param>
     internal IdleTimeoutStream(Stream inner, TimeSpan idleTimeout, TimeProvider timeProvider = null)
