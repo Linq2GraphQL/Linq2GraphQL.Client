@@ -96,7 +96,10 @@
     <ul>
         <li>
             <code>endpoint</code> is required only in the sense that it has to come from somewhere, the file or the
-            command line, unless <code>schema</code> names an SDL file to generate from instead.
+            command line, unless <code>schema</code> names an SDL file to generate from instead. The two count as
+            one setting: an endpoint argument or <code>--schema</code> on the command line replaces both
+            <code>endpoint</code> and <code>schema</code> from the file, and giving both is an error only when both
+            come from the same place.
         </li>
         <li>
             <code>enumStrategy</code> takes <code>AddUnknownOption</code>; any other value means <code>FailIfMissing</code>.
