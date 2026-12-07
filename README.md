@@ -145,7 +145,11 @@ file is allowed to be absent.
 | `descriptionAttributes` | bool | `true`              | *no equivalent*       |
 
 `endpoint` is required only in the sense that it has to come from somewhere - the file or the
-command line argument - unless `schema` names an SDL file to generate from instead. `enumStrategy` takes `AddUnknownOption` to give every generated enum an extra
+command line argument - unless `schema` names an SDL file to generate from instead. The two count as
+one setting, the schema source: an endpoint argument or `--schema` on the command line replaces both
+`endpoint` and `schema` from the file, so a file with `endpoint` still lets you run
+`Linq2GraphQL --schema schema.graphql`. Giving both is an error only when both come from the same
+place. `enumStrategy` takes `AddUnknownOption` to give every generated enum an extra
 `Unknown` member; any other value means `FailIfMissing`. `token` is settable here for completeness,
 but a bearer token is usually better passed as `-t` than checked into a file. `descriptionAttributes`
 controls whether schema descriptions are also emitted as `[Description]` attributes, next to the

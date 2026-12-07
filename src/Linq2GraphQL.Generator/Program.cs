@@ -61,8 +61,10 @@ internal class Program
                     // Fail before touching the network if a mapping target is bad.
                     var scalarMappings = Helpers.ResolveScalarMappings(config.ScalarMappings);
 
-                    var schemaFileValue = Resolve(result, schemaFile, config.Schema, null);
-                    var uriValue = ResolveEndpoint(result, uriArgument, config.Endpoint, schemaFileValue);
+                    var (uriValue, schemaFileValue) = SchemaSource.Resolve(
+                        result.GetValueForArgument(uriArgument),
+                        result.FindResultFor(schemaFile) != null ? result.GetValueForOption(schemaFile) : null,
+                        config.Endpoint, config.Schema);
                     var outputFolderValue = Resolve(result, outputFolder, config.Output, "Linq2GraphQL_Generated");
                     var namespaceValue = Resolve(result, namespaceName, config.Namespace, "YourNamespace");
                     var clientNameValue = Resolve(result, clientName, config.Client, "GraphQLClient");
@@ -116,47 +118,6 @@ internal class Program
         }
 
         return configValue ?? defaultValue;
-    }
-
-    /// <summary>
-    /// The endpoint to introspect, or null when the schema comes from a file. A file and an endpoint
-    /// are mutually exclusive, so a run can never silently use the other one.
-    /// </summary>
-    private static Uri ResolveEndpoint(ParseResult result, Argument<Uri> argument, string configEndpoint,
-        string schemaFile)
-    {
-        var uriValue = result.GetValueForArgument(argument);
-        var hasEndpoint = uriValue != null || !string.IsNullOrWhiteSpace(configEndpoint);
-
-        if (!string.IsNullOrWhiteSpace(schemaFile))
-        {
-            if (hasEndpoint)
-            {
-                throw new GeneratorConfigurationException(
-                    "Both an endpoint and a schema file are given. Use one of them.");
-            }
-
-            return null;
-        }
-
-        if (uriValue != null)
-        {
-            return uriValue;
-        }
-
-        if (string.IsNullOrWhiteSpace(configEndpoint))
-        {
-            throw new GeneratorConfigurationException(
-                "No endpoint given. Pass it as the first argument, set \"endpoint\" in the config file, " +
-                "or generate from a schema file with --schema.");
-        }
-
-        if (!Uri.TryCreate(configEndpoint, UriKind.Absolute, out var configUri))
-        {
-            throw new GeneratorConfigurationException($"\"endpoint\" is not a valid absolute uri: {configEndpoint}");
-        }
-
-        return configUri;
     }
 
     private static async Task GenerateClientAsync(Uri uri, string schemaFile, string outputFolder, string namespaceName, string name,

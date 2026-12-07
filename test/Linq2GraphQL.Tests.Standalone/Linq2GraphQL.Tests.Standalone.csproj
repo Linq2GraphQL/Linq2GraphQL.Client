@@ -53,6 +53,7 @@
                           ..\Linq2GraphQL.Tests\SampleClientNullableFixture.cs;
                           ..\Linq2GraphQL.Tests\ScalarMappingTests.cs;
                           ..\Linq2GraphQL.Tests\ScalarTests.cs;
+                          ..\Linq2GraphQL.Tests\SchemaSourceTests.cs;
                           ..\Linq2GraphQL.Tests\Sdl*Tests.cs;
                           ..\Linq2GraphQL.Tests\StandaloneGeneratorTests.cs"
                  Link="Tests\%(RecursiveDir)%(Filename)%(Extension)"/>
