@@ -100,4 +100,6 @@ public partial class Order : GraphQLTypeBase
     [JsonPropertyName("grade")]
     public string Grade { get; set; }
 
+    protected override System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver __TypeInfoResolver => SampleClientJsonContext.Default;
+
 }

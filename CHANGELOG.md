@@ -7,6 +7,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Source generated JSON metadata, opt in** (`--json-context`, `-jc`, or `"jsonContext": true` in the
+  settings file). The generator writes `Client/<ClientName>JsonContext.cs`, a System.Text.Json
+  `JsonSerializerContext` for every output type and every operation result type. The client gives it to
+  the new `GraphClient` constructor with an `IJsonTypeInfoResolver`, so System.Text.Json does not build
+  the metadata of these types with reflection. In Blazor WebAssembly this halves the time of the first
+  read of a type. Other types (inputs, enums, runtime types) continue to use reflection. With the
+  context, generated interface converters override the new
+  `InterfaceJsonConverter<T>.Deserialize(string, JsonObject, JsonSerializerOptions)` and read with the
+  client's options. The generated assembly becomes larger: about 1.5 KB compressed for each output type.
+  Without the flag the generated client does not change, and clients generated before this change
+  continue to work. A run without the flag removes a context file that an earlier run generated.
 - **Standalone clients** (`--standalone`, `-sa`, or `"standalone": true` in the settings file): the
   generator writes a copy of the runtime into `Runtime/` under `<namespace>.Runtime`, so the client
   references no Linq2GraphQL package. Clients generated with different generator versions can then be
@@ -64,8 +75,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Behaviour changes that callers may notice. None of them changes a public signature.
 
-- **`GraphClient.SerializerOptions` is now a shared, frozen instance.** Every client in
-  the process reuses one `JsonSerializerOptions`; post-construction mutation of the
+- **`GraphClient.SerializerOptions` is now a shared, frozen instance.** All clients of one
+  generated client type use one `JsonSerializerOptions`; post-construction mutation of the
   returned options throws `InvalidOperationException`. `GraphClientOptions` does not
   expose serializer settings, so there is no supported way to customise them. If you
   relied on mutating `SerializerOptions`, open an issue describing the setting you need.

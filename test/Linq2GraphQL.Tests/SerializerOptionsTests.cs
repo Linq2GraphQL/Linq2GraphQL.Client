@@ -1,5 +1,9 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Linq2GraphQL.Client;
+using Linq2GraphQL.Client.Common;
+using Linq2GraphQL.TestClient;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Linq2GraphQL.Tests;
@@ -44,5 +48,41 @@ public class SerializerOptionsTests
         Assert.Throws<InvalidOperationException>(() => serializerOptions.AllowTrailingCommas = true);
         Assert.Throws<InvalidOperationException>(() => serializerOptions.Converters.Add(
             new System.Text.Json.Serialization.JsonStringEnumConverter()));
+    }
+
+    [Fact]
+    public void GeneratedClients_ShareOneOptionsInstance_BuiltFromTheGeneratedContext()
+    {
+        var client1 = CreateSampleClient();
+        var client2 = CreateSampleClient();
+
+        Assert.Same(client1.GraphClient.SerializerOptions, client2.GraphClient.SerializerOptions);
+        Assert.NotSame(ClientJson.Default, client1.GraphClient.SerializerOptions);
+        var typeInfo = client1.GraphClient.SerializerOptions.GetTypeInfo(typeof(Customer));
+        Assert.IsAssignableFrom<JsonSerializerContext>(typeInfo.OriginatingResolver);
+    }
+
+    [Fact]
+    public void GeneratedClientOptions_FallBackToReflection_ForTypesOutsideTheContext()
+    {
+        var typeInfo = CreateSampleClient().GraphClient.SerializerOptions.GetTypeInfo(typeof(GraphQueryError));
+
+        Assert.IsType<DefaultJsonTypeInfoResolver>(typeInfo.OriginatingResolver);
+    }
+
+    [Fact]
+    public void GeneratedClientOptions_Serialize_GraphQLRequest_Compactly()
+    {
+        var request = new GraphQLRequest { Query = "query { hello }" };
+        var json = JsonSerializer.Serialize(request, CreateSampleClient().GraphClient.SerializerOptions);
+
+        Assert.Equal("""{"query":"query { hello }"}""", json);
+    }
+
+    private static SampleClient CreateSampleClient()
+    {
+        return new SampleClient(new HttpClient { BaseAddress = new Uri("https://localhost/graphql/") },
+            Microsoft.Extensions.Options.Options.Create(new GraphClientOptions()),
+            new ServiceCollection().BuildServiceProvider());
     }
 }

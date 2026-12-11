@@ -203,7 +203,7 @@ public partial class GenerateClient
         return new ClientGenerator(options.Namespace, options.ClientName, options.IncludeSubscriptions,
             options.EnumGeneratorStrategy, options.Nullable, options.IncludeDeprecated,
             Helpers.ResolveScalarMappings(ScalarMappings()), options.DescriptionAttributes, options.Agent,
-            options.Standalone);
+            options.Standalone, options.JsonContext);
     }
 
     /// <summary>
@@ -236,6 +236,7 @@ public partial class GenerateClient
             Deprecated = options.IncludeDeprecated ? true : null,
             Agent = options.Agent ? true : null,
             Standalone = options.Standalone ? true : null,
+            JsonContext = options.JsonContext ? true : null,
             DescriptionAttributes = options.DescriptionAttributes ? null : false,
             ScalarMappings = mappings.Count > 0 ? mappings : null
         };
@@ -277,6 +278,7 @@ public class GenerateOptions
     public string Token { get; set; }
     public bool IncludeDeprecated { get; set; }
     public bool Standalone { get; set; }
+    public bool JsonContext { get; set; }
     public bool Agent { get; set; }
     public bool DescriptionAttributes { get; set; } = true;
     public EnumGeneratorStrategy EnumGeneratorStrategy { get; set; }

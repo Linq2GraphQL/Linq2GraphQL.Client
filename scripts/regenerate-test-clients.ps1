@@ -39,6 +39,7 @@ $clients = @(
         Namespace = 'Linq2GraphQL.TestClient'
         Port      = 5180
         Nullable  = $false
+        JsonContext = $true
     }
     @{
         Name      = 'SampleNullableClient'
@@ -56,6 +57,7 @@ $clients = @(
         Port       = 5182
         Nullable   = $false
         Standalone = $true
+        JsonContext = $true
     }
 )
 
@@ -110,6 +112,7 @@ try {
             )
             if ($client.Nullable) { $arguments += '-nu=true' }
             if ($client.Standalone) { $arguments += '--standalone=true' }
+            if ($client.JsonContext) { $arguments += '--json-context=true' }
 
             $sentinel = Join-Path $repoRoot "$($client.Output)/Client/$($client.Name).cs"
             $generatedAt = Get-Date

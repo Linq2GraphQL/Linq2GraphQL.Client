@@ -8,8 +8,11 @@ public partial class ClientTemplate(
     GraphqlType subscriptionType,
     bool includeDeprecated,
     bool nullable,
-    bool agent = false)
+    bool agent = false,
+    string jsonContextName = null)
 {
+    private string JsonContextArgument => jsonContextName == null ? "" : $", {jsonContextName}.Default";
+
     private string Interfaces => agent
         ? $"I{name}, IGraphClientSource<{name}>, IGraphSchemaSource"
         : $"I{name}, IGraphClientSource<{name}>";

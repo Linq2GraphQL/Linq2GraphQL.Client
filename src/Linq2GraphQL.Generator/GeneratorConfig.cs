@@ -63,6 +63,12 @@ public class GeneratorConfig
     public bool? Standalone { get; set; }
 
     /// <summary>
+    /// Generate a System.Text.Json source generated context for the client's types, so their JSON metadata is
+    /// not built with reflection.
+    /// </summary>
+    public bool? JsonContext { get; set; }
+
+    /// <summary>
     /// Emit <c>[Description]</c> attributes from schema descriptions. On by default; set to false to
     /// opt out. Settings file only, there is no command line flag for it.
     /// </summary>

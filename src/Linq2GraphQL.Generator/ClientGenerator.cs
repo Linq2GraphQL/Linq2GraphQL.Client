@@ -20,7 +20,8 @@ namespace Linq2GraphQL.Generator
         IReadOnlyDictionary<string, (string Name, Type type)?> scalarMappings = null,
         bool descriptionAttributes = true,
         bool agent = false,
-        bool standalone = false)
+        bool standalone = false,
+        bool jsonContext = false)
     {
         private static readonly Dictionary<string, (string Name, Type type)?> EmptyScalarMappings = new();
 
@@ -185,7 +186,7 @@ namespace Linq2GraphQL.Generator
                         .ToList();
 
                     var interfaceTemplte =
-                        new InterfaceTemplate(interfaceType, namespaceName, implementedBy).TransformText();
+                        new InterfaceTemplate(interfaceType, namespaceName, implementedBy, jsonContext).TransformText();
                     AddFile("Interfaces", interfaceType.FileName, interfaceTemplte);
                 }
             }
@@ -194,7 +195,7 @@ namespace Linq2GraphQL.Generator
             foreach (var classType in schema.GetClassTypes()
                          .Where(e => e.Kind != TypeKind.InputObject && !e.IsPageInfo()))
             {
-                var classText = new ClassTemplate(classType, namespaceName).TransformText();
+                var classText = new ClassTemplate(classType, namespaceName, JsonContextName).TransformText();
                 AddFile("Types", classType.FileName, classText);
             }
 
@@ -252,7 +253,7 @@ namespace Linq2GraphQL.Generator
 
             Console.WriteLine("Generate Client...");
             var templateText = new ClientTemplate(namespaceName, clientName, queryType, mutationType, subscriptionType,
-                    includeDeprecated, nullable: nullable, agent: agent)
+                    includeDeprecated, nullable: nullable, agent: agent, jsonContextName: JsonContextName)
                 .TransformText();
             var fileName = clientName + ".cs";
             AddFile(clientDirName, fileName, templateText);
@@ -262,6 +263,13 @@ namespace Linq2GraphQL.Generator
                 Console.WriteLine("Generate Schema SDL...");
                 AddFile(clientDirName, clientName + "Schema.cs",
                     SchemaFileText(SdlSchemaPrinter.Print(schema)));
+            }
+
+            if (jsonContext)
+            {
+                Console.WriteLine("Generate JSON context...");
+                AddFile(clientDirName, JsonContextName + ".cs",
+                    JsonContextFileText(schema, queryType, mutationType, subscriptionType));
             }
 
             Console.WriteLine("Generate Client Extensions...");
@@ -326,6 +334,83 @@ namespace Linq2GraphQL.Generator
                 }
 
                 """.ReplaceLineEndings("\n");
+        }
+
+        /// <summary>
+        /// The name of the generated JsonSerializerContext, or null when the client is generated without one.
+        /// </summary>
+        private string JsonContextName => jsonContext ? clientName + "JsonContext" : null;
+
+        /// <summary>
+        /// Members of a JsonSerializerContext that a type's metadata property must not be named after. GraphQL
+        /// reserves names that start with two underscores, so the renamed property cannot collide with a type.
+        /// </summary>
+        private static readonly HashSet<string> ContextMemberNames =
+            ["Default", "Options", "GeneratedSerializerOptions", "GetTypeInfo", "Equals", "GetHashCode", "GetType",
+             "ToString", "MemberwiseClone", "Finalize"];
+
+        /// <summary>
+        /// A System.Text.Json source generated context for every output type and the result type of every
+        /// operation, so the client does not build their JSON metadata with reflection.
+        /// </summary>
+        private string JsonContextFileText(Schema schema, GraphqlType queryType, GraphqlType mutationType,
+            GraphqlType subscriptionType)
+        {
+            var types = new SortedSet<string>(StringComparer.Ordinal);
+            // Inputs and enums are left out: their [JsonConverter] makes reflection metadata for them cheap.
+            foreach (var classType in schema.GetClassTypes()
+                         .Where(e => e.Kind != TypeKind.InputObject && !e.IsPageInfo()))
+            {
+                types.Add(classType.Name);
+            }
+
+            foreach (var interfaceType in schema.GetInterfaces())
+            {
+                types.Add(interfaceType.Name);
+                types.Add(interfaceType.Name + "__Concrete");
+            }
+
+            foreach (var field in new[] { queryType, mutationType, subscriptionType }
+                         .Where(e => e?.AllFields != null).SelectMany(e => e.AllFields))
+            {
+                types.Add(RuntimeTypeName(field.CoreType));
+            }
+
+            // A type reached only through properties still gets a context property named after it.
+            types.UnionWith(schema.GetEnums().Select(e => e.Name).Where(ContextMemberNames.Contains));
+
+            var attributes = string.Concat(types.Select(e => ContextMemberNames.Contains(e)
+                ? $"[JsonSerializable(typeof({e}), TypeInfoPropertyName = \"__{e}\")]\n"
+                : $"[JsonSerializable(typeof({e}))]\n"));
+            return $$"""
+                using System.Collections.Generic;
+                using System.Text.Json.Serialization;
+
+                namespace {{namespaceName}};
+
+                /// <summary>
+                /// JSON metadata for the types of {{clientName}}, generated at compile time instead of with reflection.
+                /// </summary>
+                [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
+                {{attributes}}internal partial class {{JsonContextName}} : JsonSerializerContext
+                {
+                }
+
+                """.ReplaceLineEndings("\n");
+        }
+
+        /// <summary>
+        /// The C# type of a field without nullable reference annotations, which typeof does not accept.
+        /// </summary>
+        private static string RuntimeTypeName(CoreType coreType)
+        {
+            var result = coreType.CSharpTypeName;
+            if (!coreType.NoneNull && (coreType.IsEnum || coreType.CSharpType is { IsValueType: true }))
+            {
+                result += "?";
+            }
+
+            return coreType.Lists.Aggregate(result, (current, _) => $"List<{current}>");
         }
 
         private void GenerateContextMethods(string namespaceName, string directory, GraphqlType methodType,

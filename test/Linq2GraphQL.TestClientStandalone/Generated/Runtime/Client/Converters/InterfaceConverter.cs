@@ -50,11 +50,25 @@ public abstract class InterfaceJsonConverter<T> : JsonConverter<T>
         }
 
         var type = json["__typename"]!.ToString();
-        var value = Deserialize(type, json);
-        return value;
+        return Deserialize(type, json, options);
     }
 
-    public abstract T Deserialize(string typeName, JsonObject json);
+    /// <summary>
+    ///     Used by converters generated before <see cref="Deserialize(string, JsonObject, JsonSerializerOptions)"/>.
+    /// </summary>
+    public virtual T Deserialize(string typeName, JsonObject json)
+    {
+        throw new NotSupportedException($"Override {nameof(Deserialize)}(string, JsonObject, JsonSerializerOptions).");
+    }
+
+    /// <summary>
+    ///     Deserializes <paramref name="json"/> into the type named by <paramref name="typeName"/> with the
+    ///     client's <paramref name="options"/>.
+    /// </summary>
+    public virtual T Deserialize(string typeName, JsonObject json, JsonSerializerOptions options)
+    {
+        return Deserialize(typeName, json);
+    }
 
     public override void Write(
         Utf8JsonWriter writer,

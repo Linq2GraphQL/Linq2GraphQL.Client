@@ -73,6 +73,7 @@ Usage:
       -sc --schema                 Schema file (SDL) to generate from instead of an endpoint
       -ag --agent                  Agent mode: also emit the schema as SDL (see docs/design/agent-mode.md)
       -sa --standalone             Write a copy of the runtime into the output, see Standalone clients below
+      -jc --json-context           Generate a System.Text.Json source generated context, see JSON context below
       -cf --config                 Json settings file, see Configuration file below
 
 As an example:
@@ -141,6 +142,7 @@ file is allowed to be absent.
 | `deprecated`     | bool   | `false`                  | `-d`, `--deprecated`  |
 | `agent`          | bool   | `false`                  | `-ag`, `--agent`      |
 | `standalone`     | bool   | `false`                  | `-sa`, `--standalone` |
+| `jsonContext`    | bool   | `false`                  | `-jc`, `--json-context` |
 | `scalarMappings` | object | none                     | *no equivalent*       |
 | `descriptionAttributes` | bool | `true`              | *no equivalent*       |
 
@@ -206,6 +208,16 @@ Linq2GraphQL packages. Code using the client does not change; runtime types you 
 (`GraphClientOptions`, `GraphQueryExecutionException`) come from `SpaceX.Runtime`. A runtime fix
 reaches the client only when you regenerate, and the `Runtime` folder is rewritten on every run (don't
 edit it).
+
+### JSON context
+
+The first time a client reads a type, System.Text.Json builds metadata for that type, and for every
+type that its properties reach, with reflection. In Blazor WebAssembly this can take 100 to 250 ms for
+a large schema. With `--json-context` (`-jc`) the generator writes `Client/<Client>JsonContext.cs`, a
+source generated `JsonSerializerContext` for every output type and every operation result type, and
+the client reads with it. This makes the first read of a type about two times faster. The cost is
+assembly size: about 1.5 KB compressed for each output type. Other types, such as inputs and enums,
+continue to use reflection.
 
 ## Add Nuget
 

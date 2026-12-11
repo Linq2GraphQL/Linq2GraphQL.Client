@@ -67,12 +67,13 @@ internal class IAnimalConverter : InterfaceJsonConverter<IAnimal>
     /// </summary>
     /// <param name="typeName">The GraphQL type name from __typename field</param>
     /// <param name="json">The JSON object to deserialize</param>
+    /// <param name="options">The client's serializer options</param>
     /// <returns>Deserialized instance of the appropriate concrete type</returns>
-    public override IAnimal Deserialize(string typeName, JsonObject json) => typeName switch
+    public override IAnimal Deserialize(string typeName, JsonObject json, JsonSerializerOptions options) => typeName switch
     {
-        "Pig" => json.Deserialize<Pig>(),
-        "Spider" => json.Deserialize<Spider>(),
-        _ => json.Deserialize<IAnimal__Concrete>()
+        "Pig" => json.Deserialize<Pig>(options),
+        "Spider" => json.Deserialize<Spider>(options),
+        _ => json.Deserialize<IAnimal__Concrete>(options)
     };
 }
 
