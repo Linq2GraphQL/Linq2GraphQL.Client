@@ -46,7 +46,7 @@ public class SampleClient : ISampleClient, IGraphClientSource<SampleClient>, IGr
         IMutationMethods mutationMethods = null,
         ISubscriptionMethods subscriptionMethods = null)
     {
-        client = new GraphClient(httpClient, options, provider, true);
+        client = new GraphClient(httpClient, options, provider, true, SampleClientJsonContext.Default);
         Query = queryMethods ?? new QueryMethods(client);
         Mutation = mutationMethods ?? new MutationMethods(client);
         Subscription = subscriptionMethods ?? new SubscriptionMethods(client);

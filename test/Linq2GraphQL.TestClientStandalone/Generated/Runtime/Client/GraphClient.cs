@@ -14,6 +14,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Linq2GraphQL.TestClientStandalone.Runtime.Converters;
 using Linq2GraphQL.TestClientStandalone.Runtime.Schema;
 using Microsoft.Extensions.Caching.Memory;
@@ -42,6 +43,21 @@ public class GraphClient
     /// </summary>
     public GraphClient(HttpClient httpClient, IOptions<GraphClientOptions> options, IServiceProvider provider,
         bool includeDeprecated = false)
+        : this(httpClient, options, provider, includeDeprecated, null)
+    {
+    }
+
+    /// <summary>
+    /// Constructor for generated clients that bring JSON metadata for their types.
+    /// </summary>
+    /// <remarks>
+    /// The type info resolver describes the client's types to System.Text.Json, usually the generated
+    /// <c>JsonSerializerContext</c>, so their metadata is not built with reflection. Types it does not know fall
+    /// back to reflection. Clients given the same resolver instance share one <see cref="SerializerOptions"/> and
+    /// its metadata cache. Null uses reflection only.
+    /// </remarks>
+    public GraphClient(HttpClient httpClient, IOptions<GraphClientOptions> options, IServiceProvider provider,
+        bool includeDeprecated, IJsonTypeInfoResolver typeInfoResolver)
     {
         this.options = options;
         this.includeDeprecated = includeDeprecated;
@@ -52,8 +68,8 @@ public class GraphClient
 
         HttpClient = httpClient;
 
-        // Shared frozen options: one metadata cache for all clients instead of one per request.
-        SerializerOptions = Common.ClientJson.Default;
+        // Shared frozen options: one metadata cache per resolver instead of one per request.
+        SerializerOptions = Common.ClientJson.For(typeInfoResolver);
 
         SubscriptionUrl = GetSubscriptionUrl();
     }

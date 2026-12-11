@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 
@@ -21,7 +22,7 @@ namespace Linq2GraphQL.Client.Common
                 return default;
             }
 
-            return value.Deserialize<T>(ClientJson.Default);
+            return value.Deserialize<T>(ClientJson.For(__TypeInfoResolver));
         }
 
         public T GetFirstMethodValue<T>(string methodName)
@@ -32,10 +33,16 @@ namespace Linq2GraphQL.Client.Common
                 return default;
             }
 
-            return keyValue.Value.Value.Deserialize<T>(ClientJson.Default);
+            return keyValue.Value.Value.Deserialize<T>(ClientJson.For(__TypeInfoResolver));
         }
 
 
+
+        /// <summary>
+        ///     The resolver the client of this type was given, so field values read here share the client's
+        ///     JSON metadata. Null uses reflection.
+        /// </summary>
+        protected virtual IJsonTypeInfoResolver __TypeInfoResolver => null;
 
         /// <summary>
         ///     Unknown properties captured during deserialization. Null until the serializer

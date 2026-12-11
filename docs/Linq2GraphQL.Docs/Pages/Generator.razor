@@ -30,6 +30,7 @@
             <tr><td class="text-nowrap"><code>-d</code>, <code>--deprecated</code></td><td><code>false</code></td><td>Include deprecated fields and enum values, marked <code>[Obsolete]</code>. Without it they are left out.</td></tr>
             <tr><td class="text-nowrap"><code>-ag</code>, <code>--agent</code></td><td><code>false</code></td><td>Agent mode, in preview: also emit the schema as SDL so <code>Linq2GraphQL.Client.AI</code> can expose it to AI agents.</td></tr>
             <tr><td class="text-nowrap"><code>-sa</code>, <code>--standalone</code></td><td><code>false</code></td><td>Write a copy of the runtime into the output, so the client needs no <code>Linq2GraphQL.Client</code> package. See <a href="generator#standalone">standalone clients</a>.</td></tr>
+            <tr><td class="text-nowrap"><code>-jc</code>, <code>--json-context</code></td><td><code>false</code></td><td>Generate a System.Text.Json source generated context, so the JSON metadata of the client's types is not built with reflection. See <a href="generator#json-context">JSON context</a>.</td></tr>
             <tr><td class="text-nowrap"><code>-cf</code>, <code>--config</code></td><td><code>linq2graphql.json</code></td><td>A json settings file, see <a href="generator#configuration-file">below</a>.</td></tr>
             </tbody>
         </table>
@@ -88,6 +89,7 @@
             <tr><td><code>deprecated</code></td><td>bool</td><td><code>false</code></td><td><code>-d</code>, <code>--deprecated</code></td></tr>
             <tr><td><code>agent</code></td><td>bool</td><td><code>false</code></td><td><code>-ag</code>, <code>--agent</code></td></tr>
             <tr><td><code>standalone</code></td><td>bool</td><td><code>false</code></td><td><code>-sa</code>, <code>--standalone</code></td></tr>
+            <tr><td><code>jsonContext</code></td><td>bool</td><td><code>false</code></td><td><code>-jc</code>, <code>--json-context</code></td></tr>
             <tr><td><code>scalarMappings</code></td><td>object</td><td>none</td><td>no equivalent</td></tr>
             <tr><td><code>descriptionAttributes</code></td><td>bool</td><td><code>true</code></td><td>no equivalent</td></tr>
             </tbody>
@@ -157,6 +159,22 @@
         <code>TimeOnly</code> or <code>TimeSpan</code>. Write it as the C# keyword (<code>long</code>), the type
         name (<code>Int64</code>) or the full name (<code>System.Int64</code>). Anything else fails the run,
         rather than generating a client that does not compile.
+    </p>
+</section>
+
+<section class="doc-section">
+    <h2 id="json-context">JSON context</h2>
+    <p>
+        The first time a client reads a type, System.Text.Json builds metadata for that type, and for every type
+        that its properties reach, with reflection. In Blazor WebAssembly this can take 100 to 250 ms for a large
+        schema. With <code>--json-context</code> the generator writes <code>Client/&lt;Client&gt;JsonContext.cs</code>,
+        a source generated <code>JsonSerializerContext</code> for every output type and every operation result
+        type, and the client reads with it. This makes the first read of a type about two times faster.
+    </p>
+    <p>
+        The cost is assembly size: about 1.5 KB compressed for each output type. Other types, such as inputs and
+        enums, continue to use reflection. The client needs a runtime of the same version or newer. Use it when
+        the time to the first result matters, for example in Blazor WebAssembly.
     </p>
 </section>
 

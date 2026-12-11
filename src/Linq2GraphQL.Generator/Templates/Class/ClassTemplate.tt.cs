@@ -4,11 +4,13 @@ public partial class ClassTemplate
 {
     private readonly GraphqlType classType;
     private readonly string namespaceName;
+    private readonly string jsonContextName;
 
-    public ClassTemplate(GraphqlType classType, string namespaceName)
+    public ClassTemplate(GraphqlType classType, string namespaceName, string jsonContextName)
     {
         this.classType = classType;
         this.namespaceName = namespaceName;
+        this.jsonContextName = jsonContextName;
     }
 
 

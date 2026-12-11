@@ -78,6 +78,10 @@ public partial class <#= classType.Name #> <#= classType.GetInterfacesString("Gr
 
 <# } #>
 <# } #>
+<# if (jsonContextName != null && classType.AllFields.Any(e => e.IsMethod)) { #>
+    protected override System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver __TypeInfoResolver => <#= jsonContextName #>.Default;
+
+<# } #>
 <# if (classType.HasInterfaces) { #>
     [GraphQLMember("__typename")]
     [JsonPropertyName("__typename")]

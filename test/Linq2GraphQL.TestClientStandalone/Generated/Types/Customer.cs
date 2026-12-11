@@ -73,4 +73,6 @@ public partial class Customer : GraphQLTypeBase
     /// </summary>
     public Customer RelatedCustomer => _relatedCustomer.Value(() => GetFirstMethodValue<Customer>("relatedCustomer"));
 
+    protected override System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver __TypeInfoResolver => SampleClientJsonContext.Default;
+
 }

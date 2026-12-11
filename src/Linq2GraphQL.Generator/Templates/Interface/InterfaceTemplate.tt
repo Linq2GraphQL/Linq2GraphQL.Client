@@ -48,18 +48,21 @@ internal class <#= GetInterfaceConverterName() #> : InterfaceJsonConverter<<#= c
     /// </summary>
     /// <param name="typeName">The GraphQL type name from __typename field</param>
     /// <param name="json">The JSON object to deserialize</param>
+<# if (jsonContext) { #>
+    /// <param name="options">The client's serializer options</param>
+<# } #>
     /// <returns>Deserialized instance of the appropriate concrete type</returns>
-    public override <#= classType.Name #> Deserialize(string typeName, JsonObject json) => typeName switch
+    public override <#= classType.Name #> Deserialize(<#= DeserializeParameters #>) => typeName switch
     {
 <#
     foreach (var field in implementedBy)
     {
 #>
-        "<#= field #>" => json.Deserialize<<#= field #>>(),
+        "<#= field #>" => json.Deserialize<<#= field #>>(<#= DeserializeArguments #>),
 <#
     }
 #>
-        _ => json.Deserialize<<#= GetInterfaceConcreteName() #>>()
+        _ => json.Deserialize<<#= GetInterfaceConcreteName() #>>(<#= DeserializeArguments #>)
     };
 }
 

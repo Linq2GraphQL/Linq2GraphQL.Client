@@ -40,7 +40,7 @@ public class <#= name #> : <#= Interfaces #>
         I<#= GetParameterName(mutationType) #> mutationMethods = null<# } #><# if (includeSubscriptions) { #>,
         I<#= GetParameterName(subscriptionType) #> subscriptionMethods = null<# } #>)
     {
-        client = new GraphClient(httpClient, options, provider, <#= includeDeprecated.ToString().ToLower() #>);
+        client = new GraphClient(httpClient, options, provider, <#= includeDeprecated.ToString().ToLower() #><#= JsonContextArgument #>);
 <# if (includeQuery) { #>
         Query = queryMethods ?? new <#= GetTypeName(queryType) #>(client);
 <# } #>
