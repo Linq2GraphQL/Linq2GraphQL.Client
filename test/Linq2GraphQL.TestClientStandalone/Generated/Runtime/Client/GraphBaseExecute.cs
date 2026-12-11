@@ -12,6 +12,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Linq2GraphQL.TestClientStandalone.Runtime.Common;
 using Linq2GraphQL.TestClientStandalone.Runtime.Schema;
 using Linq2GraphQL.TestClientStandalone.Runtime.Visitors;
 using System.Collections.Generic;
@@ -39,11 +40,10 @@ public abstract class GraphBaseExecute<T, TResult>
         this.client = client;
         this.operationType = operationType;
         this.QueryNode = queryNode;
-        // Identity selector (r => r) is the common case — skip the expression compilation;
-        // ConvertResult already handles a null mapper as identity.
+        // Identity selector (r => r) is the common case — no mapper; ConvertResult handles a null mapper as identity.
         this.mapper = selector == null || selector.Body == selector.Parameters[0]
             ? null
-            : NullPropagatingVisitor.Rewrite(selector).Compile();
+            : new ProjectionMapper<T, TResult>(NullPropagatingVisitor.Rewrite(selector)).Invoke;
         this.selector = selector;
         queryExecutor = new QueryExecutor<T>(client);
     }

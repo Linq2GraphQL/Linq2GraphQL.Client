@@ -167,3 +167,6 @@ Behaviour changes that callers may notice. None of them changes a public signatu
   rebuilds.
 - SSE events are delivered to subscribers as UTF-8 bytes; string decoding only happens
   for listeners actually attached to `Subscription`.
+- A `Select(...)` projection is no longer compiled when the query is built. It runs interpreted
+  first and is compiled only after its runs on one query object take about 0.5 ms. A query with
+  a projection is built about 8 times faster (291 µs to 37 µs in `QueryBenchmarks`).
