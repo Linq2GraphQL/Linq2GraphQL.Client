@@ -74,13 +74,8 @@ public class QueryExecutor<T>
                     graphRequest.Query, graphRequest.Variables);
             }
 
-            await using var stream = await response.Content.ReadAsStreamAsync(timeoutCts.Token);
-            using var memory = new MemoryStream();
-            await stream.CopyToAsync(memory, timeoutCts.Token);
-
-            // Parse in place — GetBuffer avoids copying the body a second time.
-            return Common.GraphEnvelopeReader.Read<T>(
-                memory.GetBuffer().AsSpan(0, (int)memory.Length), name, client.SerializerOptions);
+            using var body = await Common.ResponseBuffer.ReadAsync(response.Content, timeoutCts.Token);
+            return Common.GraphEnvelopeReader.Read<T>(body.Span, name, client.SerializerOptions);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -207,7 +202,8 @@ public class QueryExecutor<T>
     public GraphResult<T> ProcessResponseFull(string con, string name)
     {
         ArgumentNullException.ThrowIfNull(con);
-        return Common.GraphEnvelopeReader.Read<T>(Encoding.UTF8.GetBytes(con), name, client.SerializerOptions);
+        using var body = Common.ResponseBuffer.FromString(con);
+        return Common.GraphEnvelopeReader.Read<T>(body.Span, name, client.SerializerOptions);
     }
 
     /// <summary>

@@ -50,6 +50,7 @@
                           ..\Linq2GraphQL.Tests\GeneratorCollection.cs;
                           ..\Linq2GraphQL.Tests\JsonContextGeneratorTests.cs;
                           ..\Linq2GraphQL.Tests\ProjectionMapperTests.cs;
+                          ..\Linq2GraphQL.Tests\ResponseBufferTests.cs;
                           ..\Linq2GraphQL.Tests\QueryNullableTests.cs;
                           ..\Linq2GraphQL.Tests\RequestSnapshotTests.cs;
                           ..\Linq2GraphQL.Tests\SampleClientNullableFixture.cs;

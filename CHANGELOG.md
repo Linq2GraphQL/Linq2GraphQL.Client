@@ -173,3 +173,6 @@ Behaviour changes that callers may notice. None of them changes a public signatu
 - `GraphQLMember` and `GraphQLArgument` attributes are read once for each member and cached. Parsing a
   projection lambda takes 4.6 µs instead of 30 µs, and a query with no lambda is built in 140 ns
   instead of 470 ns.
+- The response body of a query, and the string given to `ProcessResponse`, are read into a buffer from
+  `ArrayPool<byte>.Shared`. A body of 85 KB or more no longer goes on the large object heap: reading
+  100 customers (105 KB) allocates 188 KB instead of 291 KB and causes no gen 2 collections.
