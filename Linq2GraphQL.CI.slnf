@@ -8,6 +8,7 @@
       "src\\Linq2GraphQL.Generator\\Linq2GraphQL.Generator.csproj",
       "test\\Linq2GraphQL.Console\\Linq2GraphQL.Console.csproj",
       "test\\Linq2GraphQL.Agent.Sample\\Linq2GraphQL.Agent.Sample.csproj",
+      "test\\Linq2GraphQL.Benchmarks\\Linq2GraphQL.Benchmarks.csproj",
       "test\\Linq2GraphQL.Compat\\Baseline\\Linq2GraphQL.Compat.Baseline.csproj",
       "test\\Linq2GraphQL.Compat\\Tests\\Linq2GraphQL.Compat.Tests.csproj",
       "test\\Linq2GraphQL.TestClient\\Linq2GraphQL.TestClient.csproj",

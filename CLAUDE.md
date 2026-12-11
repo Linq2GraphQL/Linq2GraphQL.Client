@@ -33,6 +33,9 @@ dotnet test    Linq2GraphQL.CI.slnf --no-build
 # After a release: compare against it from now on (compatibility tests and package validation)
 ./scripts/update-compat-baseline.ps1 -Version <released version>
 
+# Benchmarks (BenchmarkDotNet, see test/Linq2GraphQL.Benchmarks/README.md); CI only builds them
+dotnet run -c Release --project test/Linq2GraphQL.Benchmarks -- --filter '*QueryBenchmarks*'
+
 # Single test / class
 dotnet test test/Linq2GraphQL.Tests --filter "FullyQualifiedName~QueryTests.Hello_WithNoName_HelloWorld"
 dotnet test test/Linq2GraphQL.Tests --filter "FullyQualifiedName~ExpressionParserTests"
