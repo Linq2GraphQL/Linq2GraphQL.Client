@@ -176,3 +176,6 @@ Behaviour changes that callers may notice. None of them changes a public signatu
 - The response body of a query, and the string given to `ProcessResponse`, are read into a buffer from
   `ArrayPool<byte>.Shared`. A body of 85 KB or more no longer goes on the large object heap: reading
   100 customers (105 KB) allocates 188 KB instead of 291 KB and causes no gen 2 collections.
+- What the query builder needs to know about a type (list element type, scalar or object, its scalar
+  fields) is found once for each type and cached, and the query text is written with one
+  `StringBuilder`. Building and rendering a query with `Select()` takes 0.9 µs instead of 1.4 µs.
