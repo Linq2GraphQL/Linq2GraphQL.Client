@@ -27,7 +27,7 @@ public class QueryNode
     public QueryNode(MemberInfo member, string name = null, List<ArgumentValue> arguments = null,
         bool? interfaceProperty = null, bool topLevel = false)
     {
-        var memberAttribute = member.GetCustomAttribute<GraphQLMemberAttribute>();
+        var memberAttribute = member.GetGraphQLMember();
 
         Name = name ?? memberAttribute?.GraphQLName ?? member.Name.ToCamelCase();
         Member = member;
@@ -142,7 +142,7 @@ public class QueryNode
                 }
 
 
-                var memberAttribute = propertyInfo.GetCustomAttribute<GraphQLMemberAttribute>();
+                var memberAttribute = propertyInfo.GetGraphQLMember();
                 if (memberAttribute == null)
                 {
                     continue;
