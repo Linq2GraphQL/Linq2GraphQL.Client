@@ -19,4 +19,14 @@ public class ProjectionMapperTests
         Assert.True(mapper.IsCompiled);
         Assert.Equal(8, mapper.Invoke("abcd"));
     }
+
+    [Fact]
+    public void Invoke_WithALargeResponse_CompilesBeforeTheFirstRun()
+    {
+        var mapper = new ProjectionMapper<string, int>(text => text.Length * 2);
+
+        Assert.Equal(6, mapper.Invoke("abc", ProjectionMapper<string, int>.CompileAtResponseLength));
+
+        Assert.True(mapper.IsCompiled);
+    }
 }

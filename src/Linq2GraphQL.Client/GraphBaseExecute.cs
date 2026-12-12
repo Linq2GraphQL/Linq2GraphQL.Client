@@ -15,6 +15,7 @@ public abstract class GraphBaseExecute<T, TResult>
     public readonly QueryNode QueryNode;
     protected readonly Func<T, TResult> mapper;
     protected readonly Expression<Func<T, TResult>> selector;
+    private readonly ProjectionMapper<T, TResult> projectionMapper;
 
     private readonly SemaphoreSlim _lock = new(1, 1);
     private volatile bool intialized;
@@ -27,9 +28,10 @@ public abstract class GraphBaseExecute<T, TResult>
         this.operationType = operationType;
         this.QueryNode = queryNode;
         // Identity selector (r => r) is the common case — no mapper; ConvertResult handles a null mapper as identity.
-        this.mapper = selector == null || selector.Body == selector.Parameters[0]
+        projectionMapper = selector == null || selector.Body == selector.Parameters[0]
             ? null
-            : new ProjectionMapper<T, TResult>(NullPropagatingVisitor.Rewrite(selector)).Invoke;
+            : new ProjectionMapper<T, TResult>(NullPropagatingVisitor.Rewrite(selector));
+        this.mapper = projectionMapper == null ? null : projectionMapper.Invoke;
         this.selector = selector;
         queryExecutor = new QueryExecutor<T>(client);
     }
@@ -159,6 +161,9 @@ public abstract class GraphBaseExecute<T, TResult>
         return Utilities.GetOperationText(operationType, args, QueryNode.GetQueryString());
     }
 
+    /// <summary>The length of the last response this query read, which tells the projection how large the result is.</summary>
+    internal long LastResponseLength { get; set; }
+
     public TResult ConvertResult(T result)
     {
         if (Equals(result, default(T)))
@@ -172,7 +177,7 @@ public abstract class GraphBaseExecute<T, TResult>
         }
         else
         {
-            return mapper.Invoke(result);
+            return projectionMapper.Invoke(result, LastResponseLength);
         }
     }
 

@@ -6,7 +6,8 @@ namespace Linq2GraphQL.Benchmarks;
 
 /// <summary>
 /// Steady state: Read deserializes a response body only; Execute builds the query, sends it to a canned handler
-/// and reads the response.
+/// and reads the response. ExecuteProjection maps the result with a small projection, ExecuteRichProjection with one
+/// that builds an object and a list for each customer.
 /// </summary>
 public class ResponseBenchmarks
 {
@@ -34,4 +35,8 @@ public class ResponseBenchmarks
     public Task<List<string>> ExecuteProjection() => client.Query.Customers()
         .Select(customers => customers.Select(c => c.CustomerName).ToList())
         .ExecuteAsync();
+
+    [Benchmark]
+    public Task<List<LambdaBenchmarks.CustomerOrders>> ExecuteRichProjection() =>
+        client.Query.Customers().Select(LambdaBenchmarks.Selector).ExecuteAsync();
 }

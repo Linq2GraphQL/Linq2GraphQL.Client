@@ -9,7 +9,7 @@ benchmarks report allocations.
 | `QueryBenchmarks` | Building a query from its lambdas (`Build`), and building it and writing the query text (`BuildAndRender`), for the shapes in `QueryShapes` |
 | `LambdaBenchmarks` | The steps of one `Select` projection on their own: parse, null-safe rewrite, compile, compile and run |
 | `MapperRunBenchmarks` | Running a projection mapper that is already built, compiled against interpreted |
-| `ResponseBenchmarks` | Steady state: reading a response body (`Read`), and the whole request (`Execute`), for 1, 100 and 1000 customers |
+| `ResponseBenchmarks` | Steady state: reading a response body (`Read`), and the whole request (`Execute`, and `ExecuteProjection`/`ExecuteRichProjection` with a small and a rich `Select`), for 1, 100 and 1000 customers |
 | `FirstRequestBenchmarks` | The first request of an app: one call in a new process for each measurement, so JIT and JSON metadata are included |
 
 Run all of them, or one class (always in Release):

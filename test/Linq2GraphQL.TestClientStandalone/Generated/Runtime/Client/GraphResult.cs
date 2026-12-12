@@ -21,6 +21,8 @@ public class GraphResult<T>
     public List<GraphQueryError> Errors { get; init; }
     public Dictionary<string, object> Extensions { get; init; }
 
+    internal long ResponseLength { get; init; }
+
     public bool HasErrors => Errors is { Count: > 0 };
     public bool HasData => Data is not null;
 

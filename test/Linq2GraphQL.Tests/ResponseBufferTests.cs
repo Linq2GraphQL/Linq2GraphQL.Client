@@ -19,6 +19,18 @@ public class ResponseBufferTests
     }
 
     [Fact]
+    public async Task ReadAsync_ContentLengthLargerThanTheBody_ReturnsTheBody()
+    {
+        var body = "{\"data\":null}"u8.ToArray();
+        var content = new StreamContent(new SmallReadsStream(body));
+        content.Headers.ContentLength = 2_000_000_000;
+
+        using var buffer = await ResponseBuffer.ReadAsync(content, CancellationToken.None);
+
+        Assert.True(buffer.Span.SequenceEqual(body));
+    }
+
+    [Fact]
     public void FromString_ReturnsUtf8()
     {
         using var buffer = ResponseBuffer.FromString("{\"name\":\"Åsa\"}");

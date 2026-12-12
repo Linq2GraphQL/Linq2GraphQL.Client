@@ -5,7 +5,7 @@ using Linq2GraphQL.TestClient;
 namespace Linq2GraphQL.Benchmarks;
 
 /// <summary>
-/// Building a query: Build parses the Include and Select lambdas into the query tree (and compiles a projection);
+/// Building a query: Build parses the Include and Select lambdas into the query tree;
 /// BuildAndRender also writes the query text. No request is sent.
 /// </summary>
 public class QueryBenchmarks

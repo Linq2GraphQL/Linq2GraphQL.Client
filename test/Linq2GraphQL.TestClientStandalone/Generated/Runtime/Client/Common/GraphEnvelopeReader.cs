@@ -72,7 +72,10 @@ internal static class GraphEnvelopeReader
     {
         var sink = new SingleDataSink<T>(name);
         var (errors, extensions) = ReadEnvelope(utf8, ref sink, options, out isEnvelope);
-        return new GraphResult<T> { Data = sink.Data, Errors = errors, Extensions = extensions };
+        return new GraphResult<T>
+        {
+            Data = sink.Data, Errors = errors, Extensions = extensions, ResponseLength = utf8.Length
+        };
     }
 
     private static (List<GraphQueryError> Errors, Dictionary<string, object> Extensions) ReadEnvelope<TSink>(

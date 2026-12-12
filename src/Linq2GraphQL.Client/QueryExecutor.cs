@@ -18,7 +18,7 @@ public class QueryExecutor<T>
         this.client = client;
     }
 
-    internal async Task<T> ExecuteRequestAsync(string name, GraphQLRequest graphRequest,
+    internal async Task<GraphResult<T>> ExecuteRequestAsync(string name, GraphQLRequest graphRequest,
         CancellationToken cancellationToken = default)
     {
         var result = await ExecuteRawAsync(name, graphRequest, cancellationToken);
@@ -28,7 +28,7 @@ public class QueryExecutor<T>
             throw new GraphQueryExecutionException(result.Errors, graphRequest.Query, graphRequest.Variables);
         }
 
-        return result.Data;
+        return result;
     }
 
     internal async Task<GraphResult<T>> ExecuteRawAsync(string name, GraphQLRequest graphRequest,
