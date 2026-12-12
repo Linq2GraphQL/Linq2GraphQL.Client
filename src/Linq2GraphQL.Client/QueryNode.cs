@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Text;
 using Linq2GraphQL.Client.Schema;
 
 namespace Linq2GraphQL.Client;
@@ -12,7 +13,7 @@ public class QueryNode
     public QueryNode(MemberInfo member, string name = null, List<ArgumentValue> arguments = null,
         bool? interfaceProperty = null, bool topLevel = false)
     {
-        var memberAttribute = member.GetCustomAttribute<GraphQLMemberAttribute>();
+        var memberAttribute = member.GetGraphQLMember();
 
         Name = name ?? memberAttribute?.GraphQLName ?? member.Name.ToCamelCase();
         Member = member;
@@ -119,21 +120,8 @@ public class QueryNode
         if (mustHaveChildren && (!ChildNodes.Any() || IncludePrimitive))
         {
             var typeOrListType = underlyingMemberType.GetTypeOrListType();
-            foreach (var propertyInfo in typeOrListType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            foreach (var (propertyInfo, memberAttribute) in typeOrListType.GetPrimitiveFields())
             {
-                if (!propertyInfo.PropertyType.IsValueTypeOrString())
-                {
-                    continue;
-                }
-
-
-                var memberAttribute = propertyInfo.GetCustomAttribute<GraphQLMemberAttribute>();
-                if (memberAttribute == null)
-                {
-                    continue;
-                }
-
-
                 if (schema != null)
                 {
                     if (schema.TypePropertyExists(typeOrListType.Name, memberAttribute.GraphQLName))
@@ -183,67 +171,81 @@ public class QueryNode
         return allArguments;
     }
 
-    private string GetArgumentString(string variablePrefix)
-    {
-        var args = GetActiveArguments();
-        ;
-        if (!args.Any())
-        {
-            return "";
-        }
-
-        var argString = "(";
-        foreach (var arg in args)
-        {
-            argString += arg.GraphName + ":$" + variablePrefix + arg.VariableName + " ";
-        }
-
-        argString.TrimEnd();
-        argString += ")";
-
-        return argString;
-    }
-
-
     /// <param name="indent">Put in front of every line this node renders.</param>
     /// <param name="variablePrefix">Put in front of every variable name, so several queries can share one document.</param>
     /// <param name="alias">The alias of this node, in place of <see cref="Alias"/>.</param>
     internal string GetQueryString(string indent = "", string variablePrefix = "", string alias = null)
     {
-        string query;
-        var memberType = Member.GetUnderlyingType();
+        var builder = new StringBuilder(256);
+        AppendQuery(builder, indent, variablePrefix, alias);
+        return builder.ToString();
+    }
+
+    private void AppendQuery(StringBuilder builder, string indent, string variablePrefix, string alias)
+    {
         alias ??= Alias;
+        var listOfPrimitives = Member.GetUnderlyingType().IsListOfPrimitiveTypeOrString();
+
+        if (listOfPrimitives)
+        {
+            builder.Append(indent);
+        }
 
         if (InterfaceProperty)
         {
-            query = "... on " + Name + GetArgumentString(variablePrefix) + Environment.NewLine;
+            builder.Append("... on ").Append(Name);
         }
         else if (!string.IsNullOrWhiteSpace(alias))
         {
-            query = alias + ":" + Name + GetArgumentString(variablePrefix) + Environment.NewLine;
+            builder.Append(alias).Append(':').Append(Name);
         }
         else
         {
-            query = Name + GetArgumentString(variablePrefix) + Environment.NewLine;
+            builder.Append(Name);
         }
 
-        if (memberType.IsListOfPrimitiveTypeOrString())
+        AppendArguments(builder, variablePrefix);
+        builder.Append(Environment.NewLine);
+
+        if (listOfPrimitives)
         {
-            return indent + query;
+            return;
         }
 
-        query += indent + "{" + Environment.NewLine;
+        builder.Append(indent).Append('{').Append(Environment.NewLine);
 
-        if (ChildNodes.Any())
+        var childIndent = "  " + indent;
+        foreach (var childNode in ChildNodes)
         {
-            var newIndent = "  " + indent;
-            foreach (var childNode in ChildNodes)
+            childNode.AppendQuery(builder, childIndent, variablePrefix, null);
+        }
+
+        builder.Append(indent).Append('}').Append(Environment.NewLine);
+    }
+
+    private void AppendArguments(StringBuilder builder, string variablePrefix)
+    {
+        var opened = false;
+        foreach (var argument in Arguments)
+        {
+            if (argument.Value == null)
             {
-                query += childNode.GetQueryString(newIndent, variablePrefix);
+                continue;
             }
+
+            if (!opened)
+            {
+                builder.Append('(');
+                opened = true;
+            }
+
+            builder.Append(argument.GraphName).Append(":$").Append(variablePrefix).Append(argument.VariableName)
+                .Append(' ');
         }
 
-        query += indent + "}" + Environment.NewLine;
-        return query;
+        if (opened)
+        {
+            builder.Append(')');
+        }
     }
 }

@@ -1,3 +1,4 @@
+using Linq2GraphQL.Client.Common;
 using Linq2GraphQL.Client.Schema;
 using Linq2GraphQL.Client.Visitors;
 using System.Collections.Generic;
@@ -14,6 +15,7 @@ public abstract class GraphBaseExecute<T, TResult>
     public readonly QueryNode QueryNode;
     protected readonly Func<T, TResult> mapper;
     protected readonly Expression<Func<T, TResult>> selector;
+    private readonly ProjectionMapper<T, TResult> projectionMapper;
 
     private readonly SemaphoreSlim _lock = new(1, 1);
     private volatile bool intialized;
@@ -25,11 +27,11 @@ public abstract class GraphBaseExecute<T, TResult>
         this.client = client;
         this.operationType = operationType;
         this.QueryNode = queryNode;
-        // Identity selector (r => r) is the common case — skip the expression compilation;
-        // ConvertResult already handles a null mapper as identity.
-        this.mapper = selector == null || selector.Body == selector.Parameters[0]
+        // Identity selector (r => r) is the common case — no mapper; ConvertResult handles a null mapper as identity.
+        projectionMapper = selector == null || selector.Body == selector.Parameters[0]
             ? null
-            : NullPropagatingVisitor.Rewrite(selector).Compile();
+            : new ProjectionMapper<T, TResult>(NullPropagatingVisitor.Rewrite(selector));
+        this.mapper = projectionMapper == null ? null : projectionMapper.Invoke;
         this.selector = selector;
         queryExecutor = new QueryExecutor<T>(client);
     }
@@ -159,6 +161,9 @@ public abstract class GraphBaseExecute<T, TResult>
         return Utilities.GetOperationText(operationType, args, QueryNode.GetQueryString());
     }
 
+    /// <summary>The length of the last response this query read, which tells the projection how large the result is.</summary>
+    internal long LastResponseLength { get; set; }
+
     public TResult ConvertResult(T result)
     {
         if (Equals(result, default(T)))
@@ -172,7 +177,7 @@ public abstract class GraphBaseExecute<T, TResult>
         }
         else
         {
-            return mapper.Invoke(result);
+            return projectionMapper.Invoke(result, LastResponseLength);
         }
     }
 

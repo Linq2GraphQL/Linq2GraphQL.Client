@@ -167,3 +167,16 @@ Behaviour changes that callers may notice. None of them changes a public signatu
   rebuilds.
 - SSE events are delivered to subscribers as UTF-8 bytes; string decoding only happens
   for listeners actually attached to `Subscription`.
+- A `Select(...)` projection is no longer compiled when the query is built. It runs interpreted
+  first and is compiled only after its runs on one query object take about 0.5 ms, or before the
+  first run when the response is 256 KB or larger. A query with a projection is built about 8 times
+  faster (291 µs to 37 µs in `QueryBenchmarks`).
+- `GraphQLMember` and `GraphQLArgument` attributes are read once for each member and cached. Parsing a
+  projection lambda takes 4.6 µs instead of 30 µs, and a query with no lambda is built in 140 ns
+  instead of 470 ns.
+- The response body of a query, and the string given to `ProcessResponse`, are read into a buffer from
+  `ArrayPool<byte>.Shared`. A body of 85 KB or more no longer goes on the large object heap: reading
+  100 customers (105 KB) allocates 188 KB instead of 291 KB and causes no gen 2 collections.
+- What the query builder needs to know about a type (list element type, scalar or object, its scalar
+  fields) is found once for each type and cached, and the query text is written with one
+  `StringBuilder`. Building and rendering a query with `Select()` takes 0.9 µs instead of 1.4 µs.

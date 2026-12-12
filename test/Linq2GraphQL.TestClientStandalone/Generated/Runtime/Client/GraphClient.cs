@@ -257,7 +257,7 @@ public class GraphClient
             }
 
             var graphRequest = new GraphQLRequest { Query = query };
-            return await executor.ExecuteRequestAsync("__schema", graphRequest, cancellationToken);
+            return (await executor.ExecuteRequestAsync("__schema", graphRequest, cancellationToken)).Data;
         });
     }
 }

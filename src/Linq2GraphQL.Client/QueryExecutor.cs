@@ -18,7 +18,7 @@ public class QueryExecutor<T>
         this.client = client;
     }
 
-    internal async Task<T> ExecuteRequestAsync(string name, GraphQLRequest graphRequest,
+    internal async Task<GraphResult<T>> ExecuteRequestAsync(string name, GraphQLRequest graphRequest,
         CancellationToken cancellationToken = default)
     {
         var result = await ExecuteRawAsync(name, graphRequest, cancellationToken);
@@ -28,7 +28,7 @@ public class QueryExecutor<T>
             throw new GraphQueryExecutionException(result.Errors, graphRequest.Query, graphRequest.Variables);
         }
 
-        return result.Data;
+        return result;
     }
 
     internal async Task<GraphResult<T>> ExecuteRawAsync(string name, GraphQLRequest graphRequest,
@@ -59,13 +59,8 @@ public class QueryExecutor<T>
                     graphRequest.Query, graphRequest.Variables);
             }
 
-            await using var stream = await response.Content.ReadAsStreamAsync(timeoutCts.Token);
-            using var memory = new MemoryStream();
-            await stream.CopyToAsync(memory, timeoutCts.Token);
-
-            // Parse in place — GetBuffer avoids copying the body a second time.
-            return Common.GraphEnvelopeReader.Read<T>(
-                memory.GetBuffer().AsSpan(0, (int)memory.Length), name, client.SerializerOptions);
+            using var body = await Common.ResponseBuffer.ReadAsync(response.Content, timeoutCts.Token);
+            return Common.GraphEnvelopeReader.Read<T>(body.Span, name, client.SerializerOptions);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -192,7 +187,8 @@ public class QueryExecutor<T>
     public GraphResult<T> ProcessResponseFull(string con, string name)
     {
         ArgumentNullException.ThrowIfNull(con);
-        return Common.GraphEnvelopeReader.Read<T>(Encoding.UTF8.GetBytes(con), name, client.SerializerOptions);
+        using var body = Common.ResponseBuffer.FromString(con);
+        return Common.GraphEnvelopeReader.Read<T>(body.Span, name, client.SerializerOptions);
     }
 
     /// <summary>

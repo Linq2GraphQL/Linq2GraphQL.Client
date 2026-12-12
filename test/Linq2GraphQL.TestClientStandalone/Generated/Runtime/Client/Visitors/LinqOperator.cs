@@ -118,7 +118,7 @@ internal static class LinqOperator
             return LinqOperatorKind.None;
         }
 
-        if (Attribute.GetCustomAttribute(method, typeof(ExtensionAttribute)) == null)
+        if (!method.IsDefined(typeof(ExtensionAttribute), false))
         {
             return LinqOperatorKind.None;
         }

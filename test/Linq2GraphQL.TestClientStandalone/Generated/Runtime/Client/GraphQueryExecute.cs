@@ -38,9 +38,10 @@ public class GraphQueryExecute<T, TResult> : GraphBaseExecute<T, TResult>
 
     public async Task<T> ExecuteBaseAsync(CancellationToken cancellationToken = default)
     {
-        BaseResult =
-            await queryExecutor.ExecuteRequestAsync(QueryNode.Name, await GetRequestAsync(cancellationToken),
-                cancellationToken);
+        var result = await queryExecutor.ExecuteRequestAsync(QueryNode.Name, await GetRequestAsync(cancellationToken),
+            cancellationToken);
+        LastResponseLength = result.ResponseLength;
+        BaseResult = result.Data;
         return BaseResult;
     }
 
@@ -53,6 +54,7 @@ public class GraphQueryExecute<T, TResult> : GraphBaseExecute<T, TResult>
         CancellationToken cancellationToken)
     {
         var result = await queryExecutor.ExecuteRawAsync(QueryNode.Name, request, cancellationToken);
+        LastResponseLength = result.ResponseLength;
         BaseResult = result.Data;
         return result;
     }

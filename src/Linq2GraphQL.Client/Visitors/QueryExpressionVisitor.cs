@@ -100,7 +100,7 @@ internal class QueryExpressionVisitor : ExpressionVisitor
 
     private QueryNode ResolveMember(MemberExpression member)
     {
-        if (member.Member.GetCustomAttribute<GraphQLMemberAttribute>() == null)
+        if (member.Member.GetGraphQLMember() == null)
         {
             // Not a GraphQL field: Nullable<T>.Value, a plain CLR property, a captured local. The selection is
             // whatever it was read from.
@@ -116,7 +116,7 @@ internal class QueryExpressionVisitor : ExpressionVisitor
 
     private QueryNode ResolveCall(MethodCallExpression call)
     {
-        if (call.Method.GetCustomAttribute<GraphQLMemberAttribute>() != null)
+        if (call.Method.GetGraphQLMember() != null)
         {
             return ResolveGraphMethod(call);
         }
@@ -271,7 +271,7 @@ internal class QueryExpressionVisitor : ExpressionVisitor
 
         for (var i = 0; i < parameters.Length && i < call.Arguments.Count; i++)
         {
-            var attribute = parameters[i].GetCustomAttribute<GraphQLArgumentAttribute>();
+            var attribute = parameters[i].GetGraphQLArgument();
             if (attribute == null)
             {
                 continue;
@@ -286,7 +286,7 @@ internal class QueryExpressionVisitor : ExpressionVisitor
 
     protected override Expression VisitMember(MemberExpression node)
     {
-        if (node.Member.GetCustomAttribute<GraphQLMemberAttribute>() != null)
+        if (node.Member.GetGraphQLMember() != null)
         {
             Select(node);
             return node;
@@ -297,7 +297,7 @@ internal class QueryExpressionVisitor : ExpressionVisitor
 
     protected override Expression VisitMethodCall(MethodCallExpression node)
     {
-        if (node.Method.GetCustomAttribute<GraphQLMemberAttribute>() != null ||
+        if (node.Method.GetGraphQLMember() != null ||
             LinqOperator.IsOperator(node.Method))
         {
             Select(node);
