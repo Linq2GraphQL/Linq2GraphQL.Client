@@ -129,6 +129,14 @@ Behaviour changes that callers may notice. None of them changes a public signatu
 
 ### Fixed
 
+- A batch now completes synchronously when the HTTP handler answers synchronously, as a single query
+  already did. Before, the batch started its requests with `Parallel.ForEachAsync`, which always
+  continues on new tasks. An app that prerenders on the host and answers the same requests in the
+  browser from a recording now gets the batch data in the first render. The requests still run
+  concurrently, with at most `MaxDegreeOfParallelism` in flight and off the caller's synchronization
+  context, and a request that throws still stops the others. One change: the synchronous start of the
+  first requests (request hooks, serialization, a handler that blocks) now runs on the caller's thread,
+  one request after the other.
 - Generated clients now compile in a project with `<ImplicitUsings>disable</ImplicitUsings>`. Generated
   files used `Func<>`, `HttpClient`, `CancellationToken` and other types from the implicit usings without
   a `using`; each file now writes out the ones it needs, as the standalone runtime copy already did. The
