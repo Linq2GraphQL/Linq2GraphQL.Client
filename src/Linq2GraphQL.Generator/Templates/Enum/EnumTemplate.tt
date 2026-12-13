@@ -11,7 +11,7 @@ namespace <#= namespaceName #>;
 <#= enumType.DescriptionAttribute #>
 <# } #>
 [JsonConverter(typeof(JsonStringEnumMemberConverter))]
-public enum <#= enumType.Name #>
+public enum <#= enumType.CSharpName #>
 {
 <#
     foreach (var enumValue in enumType.EnumValues)

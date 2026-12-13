@@ -53,10 +53,11 @@ public static class Helpers
         return builder.Append('"').ToString();
     }
 
+    /// <summary>The reason as the content of a C# string literal: quotes become apostrophes, the rest is escaped.</summary>
     internal static string SafeDeprecationReason(string text)
     {
         if (string.IsNullOrEmpty(text)) { return text; }
-        return text.Replace("\"", "'");
+        return ToStringLiteral(text.Replace("\"", "'"))[1..^1];
     }
 
     internal static string SafeVariableName(string name)

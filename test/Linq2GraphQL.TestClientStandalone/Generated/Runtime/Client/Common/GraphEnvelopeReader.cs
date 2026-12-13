@@ -52,6 +52,26 @@ internal static class GraphEnvelopeReader
     }
 
     /// <summary>
+    ///     Reads the body of a non-success response. Servers answer a request they reject (a validation error,
+    ///     for example) with an error status and a regular GraphQL body: that body is a result.
+    /// </summary>
+    /// <param name="name">Root field to read, or <c>null</c> to read the whole <c>data</c> value.</param>
+    /// <returns>The result, or null when the body is not a GraphQL response.</returns>
+    internal static GraphResult<T> TryReadRejected<T>(ReadOnlySpan<byte> utf8, string name,
+        JsonSerializerOptions options)
+    {
+        try
+        {
+            var result = ReadCore<T>(utf8, name, options, out var isEnvelope);
+            return isEnvelope ? result : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     ///     Reads the envelope of a batch response: each root field under <c>data</c> whose name is a key of
     ///     <paramref name="slots"/> is handed to that slot; other fields are skipped.
     /// </summary>

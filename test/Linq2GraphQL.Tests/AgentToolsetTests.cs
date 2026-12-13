@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Linq2GraphQL.Client.AI;
 using Linq2GraphQL.Client.AI.Schema;
 using Linq2GraphQL.Client.AI.Tools;
 using Linq2GraphQL.TestClient;
@@ -83,6 +84,19 @@ public class AgentToolsetTests : IClassFixture<SampleClientFixture>
         var result = Json(await tools.QueryAsync("{ raiseError(message: \"boom\") }"));
 
         result.GetProperty("errors")[0].GetProperty("message").GetString()!.ShouldContain("boom");
+    }
+
+    [Fact]
+    public async Task Query_TransportFailure_IsReturnedAsRequestErrorAndLogged()
+    {
+        var logs = new List<AgentQueryLog>();
+        var failing = new AgentToolset(Scope(), client.WithRequestConfiguration((_, _) =>
+            throw new HttpRequestException("Connection refused")).GraphClient, [logs.Add]);
+
+        var result = Json(await failing.QueryAsync("{ hello }"));
+
+        result.GetProperty("requestError").GetString().ShouldBe("Connection refused");
+        logs.Single().Errors.ShouldBe(["Connection refused"]);
     }
 
     [Fact]

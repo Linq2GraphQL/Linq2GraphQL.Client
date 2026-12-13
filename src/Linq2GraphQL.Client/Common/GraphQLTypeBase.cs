@@ -1,12 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
-using System.Threading.Tasks;
-using System.Xml.Linq;
 
 namespace Linq2GraphQL.Client.Common
 {
@@ -27,7 +21,7 @@ namespace Linq2GraphQL.Client.Common
 
         public T GetFirstMethodValue<T>(string methodName)
         {
-            var keyValue = __AdditionalProperties?.FirstOrDefault(e => e.Key.StartsWith(methodName));
+            var keyValue = __AdditionalProperties?.FirstOrDefault(e => Utilities.IsResponseKeyOf(e.Key, methodName));
             if (keyValue == null || keyValue.Value.Key == null)
             {
                 return default;

@@ -10,8 +10,8 @@ namespace <#= namespaceName #>;
 <# if (classType.HasDescriptionAttribute) { #>
 <#= classType.DescriptionAttribute #>
 <# } #>
-[JsonConverter(typeof(GraphInputConverter<<#= classType.Name #>>))]
-public partial class <#= classType.Name #> : GraphInputBase
+[JsonConverter(typeof(GraphInputConverter<<#= classType.CSharpName #>>))]
+public partial class <#= classType.CSharpName #> : GraphInputBase
 {
 <#
     foreach (var field in classType.AllFields)
@@ -22,7 +22,7 @@ public partial class <#= classType.Name #> : GraphInputBase
 	<#= field.DescriptionAttribute #>
 <# } #>
 <# if (field.IsDeprecated) { #>
-    [Obsolete("<#= field.DeprecationReason #>")]
+    [Obsolete("<#= field.SafeDeprecationReason #>")]
 <# } #>
 	[GraphQLMember("<#= field.Name #>")]
 	[JsonPropertyName("<#= field.Name #>")]

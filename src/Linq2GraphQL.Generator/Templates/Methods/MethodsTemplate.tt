@@ -32,9 +32,9 @@ public class <#= ClassName #> : I<#= ClassName #>
     /// </summary>
 <# if (field.IsDeprecated) { #>
     /// <remarks>
-    /// This operation is deprecated: <#= field.DeprecationReason #>
+    /// This operation is deprecated: <#= field.SummaryDeprecationReason #>
     /// </remarks>
-    [Obsolete("<#= field.DeprecationReason #>")]
+    [Obsolete("<#= field.SafeDeprecationReason #>")]
 <# } #>
 <# foreach (var arg in field.Args) { #>
     /// <param name="<#= arg.Name.ToCamelCase() #>"><#= arg.SummaryDescription ?? "" #></param>

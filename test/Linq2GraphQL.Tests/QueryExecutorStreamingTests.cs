@@ -187,6 +187,29 @@ public class QueryExecutorStreamingTests
         Assert.Contains(body, exception.Message);
     }
 
+    [Fact]
+    public async Task HttpErrorWithGraphQLBody_ReturnsTheErrors()
+    {
+        var executor = CreateExecutor(new StaticHandler(HttpStatusCode.BadRequest,
+            """{"errors":[{"message":"The field `doesNotExist` does not exist."}]}"""));
+
+        var result = await executor.ExecuteRawAsync("customer", new GraphQLRequest { Query = "query { doesNotExist }" });
+
+        Assert.Contains("doesNotExist", Assert.Single(result.Errors).Message);
+    }
+
+    [Fact]
+    public async Task ExecuteDocument_ErrorStatus_TruncatesALongBody()
+    {
+        var longBody = new string('x', 10_000);
+        var client = CreateClient(new StaticHandler(HttpStatusCode.BadGateway, longBody));
+
+        var exception = await Assert.ThrowsAsync<GraphQueryRequestException>(() =>
+            client.ExecuteAsync("query { hello }"));
+
+        Assert.True(exception.Message.Length < longBody.Length, "Error message should not embed the full body.");
+    }
+
     private static QueryExecutor<QueryExecutorStreamingTests.Customer> CreateExecutor(string response,
         out GraphClient client)
     {

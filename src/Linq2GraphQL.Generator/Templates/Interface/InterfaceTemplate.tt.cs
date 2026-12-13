@@ -26,12 +26,12 @@ public partial class InterfaceTemplate
 
     public string GetInterfaceConverterName()
     {
-        return classType.Name + "Converter";
+        return classType.CSharpName + "Converter";
     }
 
     public string GetInterfaceConcreteName()
     {
-        return classType.Name + "__Concrete";
+        return classType.CSharpName + "__Concrete";
     }
    
 }

@@ -48,6 +48,7 @@
                           ..\Linq2GraphQL.Tests\CoexistenceTests.cs;
                           ..\Linq2GraphQL.Tests\DescriptionAttributeTests.cs;
                           ..\Linq2GraphQL.Tests\GeneratorCollection.cs;
+                          ..\Linq2GraphQL.Tests\GeneratorSchemaShapeTests.cs;
                           ..\Linq2GraphQL.Tests\JsonContextGeneratorTests.cs;
                           ..\Linq2GraphQL.Tests\ProjectionMapperTests.cs;
                           ..\Linq2GraphQL.Tests\ResponseBufferTests.cs;

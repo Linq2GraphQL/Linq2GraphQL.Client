@@ -107,28 +107,25 @@ public abstract class GraphBaseExecute<T, TResult>
     /// </summary>
     public GraphQLRequest GetRequest()
     {
+        QueryNode node;
         _lock.Wait();
         try
         {
-            if (!intialized)
-            {
-                QueryNode.SetAllUniqueVariableNames();
-                QueryNode.AddPrimitiveChildren(true, null);
-                intialized = true;
-            }
+            // The query itself is left for GetRequestAsync to set up, so its safe-mode check still runs.
+            node = intialized ? QueryNode : QueryNode.Clone();
         }
         finally
         {
             _lock.Release();
         }
 
-        var args = QueryNode.GetAllActiveArguments();
-
-        return new GraphQLRequest
+        if (node != QueryNode)
         {
-            Query = GetGraphQLQuery(args),
-            Variables = args.ToDictionary(x => x.VariableName, e => e.Value)
-        };
+            node.SetAllUniqueVariableNames();
+            node.AddPrimitiveChildren(true, null);
+        }
+
+        return CreateRequest(node);
     }
 
     public Task<GraphQLRequest> GetRequestAsync()
@@ -145,20 +142,18 @@ public abstract class GraphBaseExecute<T, TResult>
     public async Task<GraphQLRequest> GetRequestAsync(CancellationToken cancellationToken)
     {
         await InitQueryAsync(cancellationToken);
+        return CreateRequest(QueryNode);
+    }
 
-        // Compute active arguments once for both the query string and the variables.
-        var args = QueryNode.GetAllActiveArguments();
+    private GraphQLRequest CreateRequest(QueryNode node)
+    {
+        var args = node.GetAllActiveArguments();
 
         return new GraphQLRequest
         {
-            Query = GetGraphQLQuery(args),
+            Query = Utilities.GetOperationText(operationType, args, node.GetQueryString()),
             Variables = args.ToDictionary(x => x.VariableName, e => e.Value)
         };
-    }
-
-    private string GetGraphQLQuery(IReadOnlyList<ArgumentValue> args)
-    {
-        return Utilities.GetOperationText(operationType, args, QueryNode.GetQueryString());
     }
 
     /// <summary>The length of the last response this query read, which tells the projection how large the result is.</summary>

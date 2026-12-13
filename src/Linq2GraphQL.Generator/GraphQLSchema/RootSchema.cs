@@ -51,7 +51,7 @@ public class GraphqlType : BaseType
                 interfaces += ", ";
             }
 
-            interfaces += string.Join(", ", Interfaces.Select(e => e.Name));
+            interfaces += string.Join(", ", Interfaces.Select(e => e.Name.ToPascalCase()));
         }
 
         if (ContainPageInfo())
@@ -154,6 +154,8 @@ public class BaseField
     public string DeprecationReason { get; set; }
 
     public string SafeDeprecationReason => Helpers.SafeDeprecationReason(DeprecationReason);
+
+    public string SummaryDeprecationReason => Helpers.SummarySafe(DeprecationReason);
 
     public bool HasDescription => !string.IsNullOrEmpty(Description);
 
@@ -345,7 +347,7 @@ public class BaseType
             result.CSharpTypeName = result.BaseType.Name.ToPascalCase();
         }
 
-        result.OuterNoneNull = result.Lists.FirstOrDefault()?.NoneNull ?? result.NoneNull;
+        result.OuterNoneNull = result.Lists.LastOrDefault()?.NoneNull ?? result.NoneNull;
 
         result.SetCSharpTypeDefinition();
         result.SetGraphQLTypeDefinition();

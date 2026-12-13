@@ -30,12 +30,3 @@ public class WebsocketRequest
 
     [JsonPropertyName("payload")] public object Payload { get; set; }
 }
-
-//public class WebsocketRequestPayload
-//{
-//    [JsonPropertyName("query")]
-//    public string Query { get; set; }
-
-//    [JsonPropertyName("variables")]
-//    public Dictionary<string, object> Variables { get; set; }
-//}

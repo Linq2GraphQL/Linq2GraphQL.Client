@@ -73,7 +73,8 @@ internal sealed class AgentToolset
                 errors = result.Errors?.Select(e => new { message = e.Message, path = e.Path, hint = Hint(e) })
             }, ResultJson);
         }
-        catch (GraphQueryRequestException ex)
+        catch (Exception ex) when (ex is GraphQueryRequestException or HttpRequestException or JsonException ||
+                                   (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             Log(query, variables, [], [ex.Message], started.Elapsed);
             return JsonSerializer.Serialize(new { requestError = ex.Message }, ResultJson);

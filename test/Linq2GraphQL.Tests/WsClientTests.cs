@@ -480,6 +480,63 @@ public class WsClientTests
         Assert.Equal("77777777-7777-7777-7777-777777777777", payloads[0].GetProperty("customerId").GetString());
     }
     [Fact]
+    public async Task QuietServerThatAnswersPings_KeepsTheConnection()
+    {
+        // graphql-transport-ws servers send no pings of their own: the client pings and the pong keeps the
+        // watchdog from treating a quiet, healthy connection as lost.
+        await using var server = await GraphQLWsTestServer.StartAsync();
+        var graphClient = WsTestGraphClientFactory.Create(server);
+        var (client, _, errors, failures) = CreateClient(graphClient);
+        client.NoMessageTimeout = TimeSpan.FromSeconds(1);
+        var subscribeCount = 0;
+
+        server.OnMessage = async (session, text) =>
+        {
+            if (text.Contains("\"ping\""))
+            {
+                await session.SendText("""{"type":"pong"}""");
+            }
+            else if (text.Contains("subscribe"))
+            {
+                Interlocked.Increment(ref subscribeCount);
+            }
+        };
+
+        await using var _ = client;
+        await client.Start().WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.Delay(TimeSpan.FromSeconds(4));
+
+        Assert.Empty(failures);
+        Assert.Empty(errors);
+        Assert.Equal(1, Volatile.Read(ref subscribeCount));
+        Assert.Contains(server.Incoming, message => message.Contains("\"ping\""));
+    }
+
+    [Fact]
+    public async Task CloseBeforeAck_FailsStartWithTheCause()
+    {
+        await using var server = await GraphQLWsTestServer.StartAsync();
+        server.NeverAck = true;
+        var graphClient = WsTestGraphClientFactory.Create(server);
+        var (client, _, _, _) = CreateClient(graphClient);
+
+        server.OnMessage = async (session, text) =>
+        {
+            if (text.Contains("connection_init"))
+            {
+                await session.Close(1001, "Going away");
+            }
+        };
+
+        await using var _ = client;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var exception = await Assert.ThrowsAsync<IOException>(() => client.Start().WaitAsync(TimeSpan.FromSeconds(30)));
+
+        Assert.Contains("before connection_ack", exception.Message);
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(8), $"Took {stopwatch.Elapsed}");
+    }
+
+    [Fact]
     public async Task BudgetExhausted_FailureIsReportedOutsideTheStateLock()
     {
         // Subscriber callbacks must not run while WSClient holds its internal state lock, or a

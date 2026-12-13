@@ -36,7 +36,17 @@ jobs:
         run: dotnet tool restore
 
       - name: Restore
-        run: dotnet restore Linq2GraphQL.Release.slnf --locked-mode
+        run: |
+          dotnet restore Linq2GraphQL.CI.slnf --locked-mode
+          dotnet restore Linq2GraphQL.Release.slnf --locked-mode
+
+      # The same checks as the CI workflow: a package that fails them is not published.
+      - name: Test
+        run: dotnet test Linq2GraphQL.CI.slnf --no-restore
+
+      - name: Check checked-in test clients
+        shell: pwsh
+        run: ./scripts/regenerate-test-clients.ps1 -Check
 
       - name: Pack
         run: dotnet pack Linq2GraphQL.Release.slnf -c Release --no-restore -o artifacts

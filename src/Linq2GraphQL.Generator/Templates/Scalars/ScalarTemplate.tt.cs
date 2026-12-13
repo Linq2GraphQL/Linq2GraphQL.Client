@@ -17,7 +17,7 @@ namespace Linq2GraphQL.Generator.Templates.Scalars
             this.namespaceName = namespaceName;
         }
     
-    private string className => scalarType.Name;
+    private string className => scalarType.CSharpName;
     private string classDescription => scalarType.Description ?? className;
 
 
