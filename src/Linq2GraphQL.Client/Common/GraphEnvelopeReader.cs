@@ -38,9 +38,9 @@ internal static class GraphEnvelopeReader
 
     /// <summary>
     ///     Reads the body of a non-success response. Servers answer a request they reject (a validation error,
-    ///     for example) with an error status and a regular GraphQL body: that body is a result.
+    ///     for example) with an error status and a regular GraphQL body: that body is a result. A null
+    ///     <paramref name="name"/> reads the whole <c>data</c> value.
     /// </summary>
-    /// <param name="name">Root field to read, or <c>null</c> to read the whole <c>data</c> value.</param>
     /// <returns>The result, or null when the body is not a GraphQL response.</returns>
     internal static GraphResult<T> TryReadRejected<T>(ReadOnlySpan<byte> utf8, string name,
         JsonSerializerOptions options)
