@@ -51,16 +51,14 @@ public class QueryExecutor<T>
             using var response = await client.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
                 timeoutCts.Token);
 
-            if (!response.IsSuccessStatusCode)
+            using var body = await Common.ResponseBuffer.ReadAsync(response.Content, timeoutCts.Token);
+            if (response.IsSuccessStatusCode)
             {
-                var content = await response.Content.ReadAsStringAsync(timeoutCts.Token);
-                content = Truncate(content, MaxErrorMessageLength);
-                throw new GraphQueryRequestException($"Http error! Status code {response.StatusCode} Error: {content}",
-                    graphRequest.Query, graphRequest.Variables);
+                return Common.GraphEnvelopeReader.Read<T>(body.Span, name, client.SerializerOptions);
             }
 
-            using var body = await Common.ResponseBuffer.ReadAsync(response.Content, timeoutCts.Token);
-            return Common.GraphEnvelopeReader.Read<T>(body.Span, name, client.SerializerOptions);
+            return Common.GraphEnvelopeReader.TryReadRejected<T>(body.Span, name, client.SerializerOptions)
+                   ?? throw RequestFailure(response, body.Span, graphRequest);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -71,14 +69,17 @@ public class QueryExecutor<T>
 
     private const int MaxErrorMessageLength = 4096;
 
-    private static string Truncate(string value, int maxLength)
+    private static GraphQueryRequestException RequestFailure(HttpResponseMessage response, ReadOnlySpan<byte> body,
+        GraphQLRequest graphRequest)
     {
-        if (value == null || value.Length <= maxLength)
+        var content = Encoding.UTF8.GetString(body);
+        if (content.Length > MaxErrorMessageLength)
         {
-            return value;
+            content = content[..MaxErrorMessageLength] + "...(truncated)";
         }
 
-        return value.Substring(0, maxLength) + "...(truncated)";
+        return new GraphQueryRequestException($"Http error! Status code {response.StatusCode} Error: {content}",
+            graphRequest.Query, graphRequest.Variables);
     }
 
     /// <summary>
@@ -102,27 +103,8 @@ public class QueryExecutor<T>
             return Common.GraphEnvelopeReader.ReadDocument(content, client.SerializerOptions, out _);
         }
 
-        // GraphQL servers answer a request they reject (for example a validation error) with a
-        // non-success status but a regular GraphQL body; that body is a result, not a transport failure.
-        GraphResult<JsonElement> result = null;
-        var isEnvelope = false;
-        try
-        {
-            result = Common.GraphEnvelopeReader.ReadDocument(content, client.SerializerOptions, out isEnvelope);
-        }
-        catch (JsonException)
-        {
-            // Not JSON (HTML error page, proxy text, ...): a transport failure, reported below.
-        }
-
-        if (!isEnvelope)
-        {
-            throw new GraphQueryRequestException(
-                $"Http error! Status code {response.StatusCode} Error: {Encoding.UTF8.GetString(content)}",
-                graphRequest.Query, graphRequest.Variables);
-        }
-
-        return result;
+        return Common.GraphEnvelopeReader.TryReadRejected<JsonElement>(content, null, client.SerializerOptions)
+               ?? throw RequestFailure(response, content, graphRequest);
     }
 
     public T ProcessResponse(string con, string name, GraphQLRequest request)

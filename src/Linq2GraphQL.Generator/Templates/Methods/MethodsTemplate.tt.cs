@@ -14,7 +14,7 @@ public partial class MethodsTemplate
 
     }
 
-    private string ClassName => methodsType.Name + "Methods";
+    private string ClassName => methodsType.CSharpName + "Methods";
 
     private bool isSubscription => operationType == "OperationType.Subscription";
         

@@ -13,7 +13,7 @@ namespace <#= namespaceName #>;
 <# } #>
 
 <# if (classType.AllFields.Any(e => e.IsMethod)) { #>
-public static class <#= classType.Name #>Extensions
+public static class <#= classType.CSharpName #>Extensions
 {
 <# foreach (var field in classType.AllFields.Where(e => e.IsMethod)) { #>
 <# if (field.HasDescriptionAttribute) { #>
@@ -23,7 +23,7 @@ public static class <#= classType.Name #>Extensions
 <# if (field.IsDeprecated) { #>
     [Obsolete("<#= field.SafeDeprecationReason #>")]
 <# } #>
-    public static <#= GetFieldCSharpName(field) #> <#= field.CSharpName #>(this <#= classType.Name #>  <#= classType.CSharpVariableName #>, <#= field.GetArgString(true) #>)
+    public static <#= GetFieldCSharpName(field) #> <#= field.CSharpName #>(this <#= classType.CSharpName #>  <#= classType.CSharpVariableName #>, <#= field.GetArgString(true) #>)
     {
         return <#= classType.CSharpVariableName #>.GetMethodValue<<#= GetFieldCSharpName(field) #>>("<#= field.Name #>", <#= field.GetArgNames() #>);
     }
@@ -44,7 +44,7 @@ public static class <#= classType.Name #>Extensions
 <# if (classType.HasDescriptionAttribute) { #>
 <#= classType.DescriptionAttribute #>
 <# } #>
-public partial class <#= classType.Name #> <#= classType.GetInterfacesString("GraphQLTypeBase") #>
+public partial class <#= classType.CSharpName #> <#= classType.GetInterfacesString("GraphQLTypeBase") #>
 {
 <# foreach (var field in classType.AllFields) { #>
 <# if (field.IsMethod) { #>

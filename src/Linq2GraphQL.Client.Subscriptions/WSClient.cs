@@ -12,9 +12,10 @@ public class WSClient : IAsyncDisposable
 {
     private readonly GraphClient graphClient;
     private readonly GraphQLRequest payload;
-    // Raw string feed kept for backward compatibility; emissions are serialized by the
-    // transport's single receive loop, so the unsynchronized Subject is safe.
-    private readonly Subject<string> subscriptionSubject = new();
+    // Raw string feed kept for backward compatibility. Synchronized: the watchdog, the retry loop and
+    // DisposeAsync complete it on other threads than the receive loop.
+    private readonly Subject<string> rawSubscriptionSource = new();
+    private readonly ISubject<string> subscriptionSubject;
     private readonly ISubject<JsonElement> payloadSubject = Subject.Synchronize(new Subject<JsonElement>());
     private readonly ISubject<GraphQueryExecutionException> errorSubject =
         Subject.Synchronize(new Subject<GraphQueryExecutionException>());
@@ -39,11 +40,11 @@ public class WSClient : IAsyncDisposable
     private bool disposed;
     private bool intentionalDisconnection;
     private int terminalFailure;
-    private string subprotocol;
     // Own no-message watchdog: Websocket.Client's ReconnectTimeout only acts when its own
     // reconnection is enabled, which this class disables (verified: no NoMessageReceived event).
     private Timer watchdog;
     private long lastMessageTicks;
+    private long lastPingTicks;
     // connection_init payload of the CURRENT connection. Resolved in the connection factory,
     // before the socket connects, so the payload delegate runs inside ConnectTimeout and cannot
     // hold an open socket past the server's connection_init wait (graphql-ws closes with 4408).
@@ -70,6 +71,7 @@ public class WSClient : IAsyncDisposable
     {
         this.graphClient = graphClient;
         this.payload = payload;
+        subscriptionSubject = Subject.Synchronize(rawSubscriptionSource);
         maxRetryAttempts = Math.Max(0, graphClient.ClientOptions.SubscriptionRetryAttempts);
 
         // The async connection factory runs for EVERY connect, including each reconnect attempt
@@ -82,7 +84,7 @@ public class WSClient : IAsyncDisposable
             {
                 try
                 {
-                    socket.Options.AddSubProtocol(subprotocol ?? GetSubprotocolString());
+                    socket.Options.AddSubProtocol(GetSubprotocolString());
                     var authorization = await ApplyRequestHooksAsync(socket.Options, cancellationToken)
                         .ConfigureAwait(false);
                     connectionInitPayload = await BuildConnectionInitPayloadAsync(authorization, cancellationToken)
@@ -184,6 +186,8 @@ public class WSClient : IAsyncDisposable
     /// <summary>
     ///     A connection that delivers no frame (data, ping or keep-alive) for this long is treated
     ///     as lost and goes through the reconnect loop. Mirrors the previous 30 s ReconnectTimeout.
+    ///     On graphql-transport-ws the client sends a ping after half of it, so a healthy quiet
+    ///     server answers with a pong in time.
     /// </summary>
     internal TimeSpan NoMessageTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
@@ -265,7 +269,7 @@ public class WSClient : IAsyncDisposable
                 throw new InvalidDataException("WebSocket server did not negotiate a GraphQL subprotocol.");
             }
 
-            subprotocol = ValidateNegotiatedSubprotocol(negotiated);
+            ValidateNegotiatedSubprotocol(negotiated);
             SendConnectionInit();
             await WaitForAckAsync().ConfigureAwait(false);
         }
@@ -320,9 +324,11 @@ public class WSClient : IAsyncDisposable
 
     private void CheckSilence()
     {
-        var silentMs = Environment.TickCount64 - Volatile.Read(ref lastMessageTicks);
+        var now = Environment.TickCount64;
+        var silentMs = now - Volatile.Read(ref lastMessageTicks);
         if (silentMs < NoMessageTimeout.TotalMilliseconds)
         {
+            PingWhenQuiet(now, silentMs);
             return;
         }
 
@@ -336,6 +342,39 @@ public class WSClient : IAsyncDisposable
 
         StartRetryLoop(new IOException(
             $"No WebSocket message received for {NoMessageTimeout.TotalSeconds:0.#} s; connection treated as lost."));
+    }
+
+    /// <summary>
+    ///     graphql-transport-ws servers (the graphql-ws reference server among them) do not send pings
+    ///     of their own: the client pings, and the pong counts as a message for the watchdog.
+    /// </summary>
+    private void PingWhenQuiet(long now, long silentMs)
+    {
+        var pingAfterMs = NoMessageTimeout.TotalMilliseconds / 2;
+        if (graphClient.SubscriptionProtocol != SubscriptionProtocol.GraphQLWebSocket
+            || silentMs < pingAfterMs
+            || now - Volatile.Read(ref lastPingTicks) < pingAfterMs)
+        {
+            return;
+        }
+
+        lock (stateLock)
+        {
+            if (disposed || !acknowledged || retryLoopRunning || Volatile.Read(ref terminalFailure) != 0)
+            {
+                return;
+            }
+        }
+
+        Volatile.Write(ref lastPingTicks, now);
+        try
+        {
+            SendRequest(new WebsocketRequest(WebsocketRequestTypes.PING));
+        }
+        catch (IOException)
+        {
+            // The send queue is closed: the connection is going down and the watchdog reconnects it.
+        }
     }
 
     private async Task WaitForAckAsync()
@@ -415,14 +454,14 @@ public class WSClient : IAsyncDisposable
             + $"it was {payload.GetType()}.");
     }
 
-    private string ValidateNegotiatedSubprotocol(string negotiatedProtocol)
+    private void ValidateNegotiatedSubprotocol(string negotiatedProtocol)
     {
         // Null on reconnect can mean the handshake has not completed yet. Skipping
         // (instead of failing) lets the library's reconnect cycle retry; a wrong
         // non-null protocol is a real mismatch and stays terminal.
         if (string.IsNullOrEmpty(negotiatedProtocol))
         {
-            return null;
+            return;
         }
 
         var expected = GetSubprotocolString();
@@ -430,8 +469,6 @@ public class WSClient : IAsyncDisposable
         {
             throw new InvalidDataException($"WebSocket server negotiated '{negotiatedProtocol}', expected '{expected}'.");
         }
-
-        return negotiatedProtocol;
     }
 
     private void HandleMessage(ResponseMessage message)
@@ -511,7 +548,7 @@ public class WSClient : IAsyncDisposable
                     {
                         // Cloned so the element outlives the disposed JsonDocument.
                         payloadSubject.OnNext(nextPayload.Clone());
-                        if (subscriptionSubject.HasObservers)
+                        if (rawSubscriptionSource.HasObservers)
                         {
                             subscriptionSubject.OnNext(nextPayload.GetRawText());
                         }
@@ -561,18 +598,21 @@ public class WSClient : IAsyncDisposable
             return;
         }
 
+        bool initialHandshake;
         lock (stateLock)
         {
             if (disposed || intentionalDisconnection || Volatile.Read(ref terminalFailure) != 0)
             {
                 return;
             }
+
+            initialHandshake = watchdog is null;
         }
 
         if (info.Type == DisconnectionType.Error)
         {
             // A failed connect/reconnect attempt: the retry loop below decides whether to continue.
-            StartRetryLoop(info.Exception);
+            RetryOrFailHandshake(info, initialHandshake);
             return;
         }
 
@@ -589,7 +629,22 @@ public class WSClient : IAsyncDisposable
 
         // Recoverable disconnect (Lost / NoMessageReceived / ByServer): reconnect through the
         // bounded retry loop so a transient outage does not terminate the subscription.
-        StartRetryLoop(info.Exception);
+        RetryOrFailHandshake(info, initialHandshake);
+    }
+
+    private void RetryOrFailHandshake(DisconnectionInfo info, bool initialHandshake)
+    {
+        if (!initialHandshake)
+        {
+            StartRetryLoop(info.Exception);
+            return;
+        }
+
+        // Start() still waits for the first connection_ack: fail it now with the real cause. A retry here
+        // would replace ackSource, leave Start() to time out and keep a subscription that nobody reads.
+        ackSource?.TrySetException(new IOException(
+            $"WebSocket closed before connection_ack ({info.Type}, close status "
+            + $"{info.CloseStatus?.ToString() ?? "none"}): {info.CloseStatusDescription}", info.Exception));
     }
 
     private void StartRetryLoop(Exception cause)
@@ -664,7 +719,7 @@ public class WSClient : IAsyncDisposable
                     await StartTransportAsync().ConfigureAwait(false);
                     // A fresh ack source per handshake: the previous one is already completed and would
                     // make WaitForAckAsync return without waiting for this connection's connection_ack.
-                    subprotocol = ValidateNegotiatedSubprotocol(client.NativeClient?.SubProtocol);
+                    ValidateNegotiatedSubprotocol(client.NativeClient?.SubProtocol);
                     ackSource = CreateAckSource();
                     SendConnectionInit();
                     await WaitForAckAsync().ConfigureAwait(false);

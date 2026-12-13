@@ -28,22 +28,7 @@ public static class HttpClientBuilderExtensions
         Action<HttpClient> configureClient,
         Action<IHttpClientBuilder> configureClientBuilder = null) where T : class
     {
-        var builder = clientBuilder.Services
-            .AddHttpClient<T>(
-                clientBuilder.ClientName,
-                client =>
-                {
-                    client.DefaultRequestHeaders.UserAgent.Add(
-                        new ProductInfoHeaderValue(
-                            new ProductHeaderValue(
-                                userAgentName,
-                                userAgentVersion)));
-                    configureClient(client);
-                });
-
-        configureClientBuilder?.Invoke(builder);
-
-        return builder;
+        return clientBuilder.WithHttpClient(clientBuilder.ClientName, configureClient, configureClientBuilder);
     }
     
     public static IHttpClientBuilder WithHttpClient<T>(

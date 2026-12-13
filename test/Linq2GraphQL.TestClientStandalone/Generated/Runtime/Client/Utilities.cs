@@ -26,6 +26,9 @@ public static class Utilities
 {
     private const int MaxArgumentDepth = 8;
 
+    /// <summary>The length of an alias suffix: an underscore and 16 hex digits.</summary>
+    private const int ArgumentsIdLength = 17;
+
     /// <summary>Separates one argument from the next so that adjacent values cannot run together.</summary>
     private const char Separator = (char)31;
 
@@ -93,6 +96,23 @@ public static class Utilities
         }
 
         return "_" + Hash(builder).ToString("x16");
+    }
+
+    /// <summary>
+    ///     True when <paramref name="key"/> is the response key of <paramref name="fieldName"/>: the name itself, or
+    ///     the name with the alias suffix <see cref="GetArgumentsId"/> gives it.
+    /// </summary>
+    internal static bool IsResponseKeyOf(string key, string fieldName)
+    {
+        if (!key.StartsWith(fieldName, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var suffix = key.AsSpan(fieldName.Length);
+        return suffix.IsEmpty || (suffix.Length == ArgumentsIdLength && suffix[0] == '_' &&
+                                  ulong.TryParse(suffix[1..], NumberStyles.AllowHexSpecifier,
+                                      CultureInfo.InvariantCulture, out _));
     }
 
     public static void ParseExpression(Expression body, QueryNode parent)

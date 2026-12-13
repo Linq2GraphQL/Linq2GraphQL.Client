@@ -89,11 +89,11 @@ internal sealed class ScopedSchema
         var resolver = new Resolver(full);
 
         var allowedRoots = AllowedRoots(full, options, resolver);
-        var omitted = WithFilterAndSortFields(full, options.Omitted
+        var omitted = WithFilterAndSortFields(full, WithInterfaceFields(full, options.Omitted
             .Select(e => resolver.Field(e))
             .Where(e => e != null)
             .Select(e => e!.Value)
-            .ToHashSet());
+            .ToHashSet()));
         var descriptions = Descriptions(full, options, resolver, omitted);
 
         if (allowedRoots.Count == 0 && resolver.Errors.Count == 0)
@@ -117,6 +117,33 @@ internal sealed class ScopedSchema
 
         return new ScopedSchema(new SchemaModel { Types = types, QueryType = full.QueryType },
             options.InstructionTexts.ToList());
+    }
+
+    /// <summary>
+    /// An omitted field must not stay readable through an interface: it is also omitted on the interfaces of its
+    /// type, and an omit on an interface also covers the types that implement it.
+    /// </summary>
+    private static HashSet<(string Type, string Field)> WithInterfaceFields(SchemaModel full,
+        HashSet<(string Type, string Field)> omitted)
+    {
+        foreach (var (typeName, field) in omitted.ToList())
+        {
+            if (full.Type(typeName) is not { } type)
+            {
+                continue;
+            }
+
+            var implementers = full.Types.Values.Where(e => e.Interfaces.Contains(typeName)).Select(e => e.Name);
+            foreach (var related in type.Interfaces.Concat(implementers))
+            {
+                if (full.Type(related)?.Field(field) != null)
+                {
+                    omitted.Add((related, field));
+                }
+            }
+        }
+
+        return omitted;
     }
 
     /// <summary>

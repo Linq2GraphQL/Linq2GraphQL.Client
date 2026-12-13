@@ -10,25 +10,25 @@ using Linq2GraphQL.Client.Converters;
 namespace <#= namespaceName #>;
 
 /// <summary>
-/// Extension methods for <#= classType.Name #> interface type casting
+/// Extension methods for <#= classType.CSharpName #> interface type casting
 /// </summary>
-public static class <#= classType.Name #>Extensions
+public static class <#= classType.CSharpName #>Extensions
 {
 <#
     foreach (var field in implementedBy)
     {
 #>
     /// <summary>
-    /// Casts <#= classType.Name #> to <#= field #> if the runtime type matches
+    /// Casts <#= classType.CSharpName #> to <#= field.ToPascalCase() #> if the runtime type matches
     /// </summary>
     /// <param name="value">The interface value to cast</param>
-    /// <returns><#= field #> instance or null if type doesn't match</returns>
+    /// <returns><#= field.ToPascalCase() #> instance or null if type doesn't match</returns>
     [GraphQLMember("<#= field #>", true)]
-    public static <#= field #> <#= field #>(this <#= classType.Name #> value)
+    public static <#= field.ToPascalCase() #> <#= field.ToPascalCase() #>(this <#= classType.CSharpName #> value)
     {
         if (value.__TypeName == "<#= field #>")
         {
-            return (<#= field #>)value;
+            return (<#= field.ToPascalCase() #>)value;
         }
         return null;
     }
@@ -39,9 +39,9 @@ public static class <#= classType.Name #>Extensions
 }
 
 /// <summary>
-/// JSON converter for <#= classType.Name #> interface deserialization
+/// JSON converter for <#= classType.CSharpName #> interface deserialization
 /// </summary>
-internal class <#= GetInterfaceConverterName() #> : InterfaceJsonConverter<<#= classType.Name #>>
+internal class <#= GetInterfaceConverterName() #> : InterfaceJsonConverter<<#= classType.CSharpName #>>
 {
     /// <summary>
     /// Deserializes JSON to the appropriate concrete type based on __typename
@@ -52,13 +52,13 @@ internal class <#= GetInterfaceConverterName() #> : InterfaceJsonConverter<<#= c
     /// <param name="options">The client's serializer options</param>
 <# } #>
     /// <returns>Deserialized instance of the appropriate concrete type</returns>
-    public override <#= classType.Name #> Deserialize(<#= DeserializeParameters #>) => typeName switch
+    public override <#= classType.CSharpName #> Deserialize(<#= DeserializeParameters #>) => typeName switch
     {
 <#
     foreach (var field in implementedBy)
     {
 #>
-        "<#= field #>" => json.Deserialize<<#= field #>>(<#= DeserializeArguments #>),
+        "<#= field #>" => json.Deserialize<<#= field.ToPascalCase() #>>(<#= DeserializeArguments #>),
 <#
     }
 #>
@@ -67,13 +67,13 @@ internal class <#= GetInterfaceConverterName() #> : InterfaceJsonConverter<<#= c
 }
 
 /// <summary>
-/// GraphQL interface <#= classType.Name #> with all common fields
+/// GraphQL interface <#= classType.CSharpName #> with all common fields
 /// </summary>
 <# if (classType.HasDescriptionAttribute) { #>
 <#= classType.DescriptionAttribute #>
 <# } #>
 [JsonConverter(typeof(<#= GetInterfaceConverterName() #>))]
-public interface <#= classType.Name #> <#= classType.GetInterfacesString() #>
+public interface <#= classType.CSharpName #> <#= classType.GetInterfacesString() #>
 {
 <#
     foreach (var field in classType.AllFields)
@@ -100,9 +100,9 @@ public interface <#= classType.Name #> <#= classType.GetInterfacesString() #>
 }
 
 /// <summary>
-/// Concrete implementation of <#= classType.Name #> interface for fallback deserialization
+/// Concrete implementation of <#= classType.CSharpName #> interface for fallback deserialization
 /// </summary>
-internal class <#= GetInterfaceConcreteName() #> : <#= classType.Name #>
+internal class <#= GetInterfaceConcreteName() #> : <#= classType.CSharpName #>
 {
 <#
     foreach (var field in classType.AllFields)

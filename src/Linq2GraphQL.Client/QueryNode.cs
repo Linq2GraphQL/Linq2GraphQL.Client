@@ -98,6 +98,24 @@ public class QueryNode
         return currentNode;
     }
 
+    /// <summary>A deep copy of a node that is not set up yet, with copies of its arguments.</summary>
+    internal QueryNode Clone()
+    {
+        var arguments = Arguments.Select(e => new ArgumentValue(e.GraphName, e.GraphType, e.Value)).ToList();
+        var copy = new QueryNode(Member, Name, arguments, topLevel: Parent == null)
+        {
+            InterfaceProperty = InterfaceProperty,
+            IncludePrimitive = IncludePrimitive
+        };
+
+        foreach (var child in ChildNodes)
+        {
+            copy.AddChildNode(child.Clone());
+        }
+
+        return copy;
+    }
+
     public void SetArgumentValue(string graphName, object value)
     {
         var argument = Arguments.FirstOrDefault(e => e.GraphName == graphName);
@@ -128,11 +146,6 @@ public class QueryNode
                     {
                         AddChildNode(propertyInfo, memberAttribute.GraphQLName);
                     }
-                    else
-                    {
-                        Console.WriteLine(
-                            $"Property: {propertyInfo.Name} Type: {Member.Name} was not present in active schema");
-                    }
                 }
                 else
                 {
@@ -144,14 +157,30 @@ public class QueryNode
 
     internal void SetAllUniqueVariableNames()
     {
+        SetAllUniqueVariableNames(new HashSet<string>());
+    }
+
+    /// <summary>
+    ///     Level and leaf alone repeat in sibling subtrees, so a name already in <paramref name="usedNames"/>
+    ///     gets a counter.
+    /// </summary>
+    private void SetAllUniqueVariableNames(HashSet<string> usedNames)
+    {
         foreach (var argument in Arguments)
         {
-            argument.VariableName += $"_{Level}_{Leaf}";
+            var name = $"{argument.VariableName}_{Level}_{Leaf}";
+            var candidate = name;
+            for (var counter = 2; !usedNames.Add(candidate); counter++)
+            {
+                candidate = $"{name}_{counter}";
+            }
+
+            argument.VariableName = candidate;
         }
 
         foreach (var child in ChildNodes)
         {
-            child.SetAllUniqueVariableNames();
+            child.SetAllUniqueVariableNames(usedNames);
         }
     }
 

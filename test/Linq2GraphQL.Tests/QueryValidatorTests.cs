@@ -199,6 +199,40 @@ public class QueryValidatorTests
     }
 
     [Fact]
+    public void FragmentsThatSpreadOthersTwice_AreCheckedQuickly()
+    {
+        var fragments = string.Concat(Enumerable.Range(0, 40)
+            .Select(i => $" fragment F{i} on Query {{ ...F{i + 1} ...F{i + 1} }}"));
+        var query = "{ ...F0 }" + fragments + " fragment F40 on Query { hello }";
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        ShouldBeValid(query);
+
+        stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void Variables_MustBeAnObjectWithEachNameOnce()
+    {
+        const string query = "query($n: String) { hello(name: $n) }";
+
+        ShouldFail(query, "\"{\\\"n\\\":\\\"x\\\"}\"").ShouldContain("variables must be a JSON object");
+        ShouldFail(query, """{"n":"a","n":"b"}""").ShouldContain("Variable $n is given more than once.");
+    }
+
+    [Fact]
+    public void Directives_AreCheckedWhereverTheyAre()
+    {
+        ShouldFail("query @custom { hello }").ShouldContain("Directives are not allowed on the operation");
+        ShouldFail("query($n: String @custom) { hello(name: $n) }").ShouldContain("Directives are not allowed on a variable");
+        ShouldFail("{ customers { ...C } } fragment C on Customer @custom { customerName }")
+            .ShouldContain("Directives are not allowed on fragment C");
+        ShouldFail("{ customers { customerName @include(if: $undeclared) } }").ShouldContain("@include takes one argument");
+        ShouldFail("{ customers { customerName @skip } }").ShouldContain("@skip takes one argument");
+        ShouldBeValid("query($show: Boolean!) { customers { customerName @include(if: $show) } }", """{"show":true}""");
+    }
+
+    [Fact]
     public void AllErrors_AreReportedAtOnce()
     {
         var result = Validate("{ custmers { x } hello { y } raiseError }");

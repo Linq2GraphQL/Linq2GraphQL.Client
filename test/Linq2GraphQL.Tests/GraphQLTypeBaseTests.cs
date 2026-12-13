@@ -58,5 +58,19 @@ public class GraphQLTypeBaseTests
         Assert.Equal(0, instance.GetMethodValue<int>("orders", 6));
     }
 
+    [Fact]
+    public void GetFirstMethodValue_SkipsAFieldWhoseNameStartsTheSame()
+    {
+        var instance = new TestType();
+        instance.__AdditionalProperties = new Dictionary<string, JsonElement>
+        {
+            [$"orders{Utilities.GetArgumentsId(new object[] { 5 })}"] = JsonSerializer.SerializeToElement(new[] { 1, 2 }),
+            ["orderCount"] = JsonSerializer.SerializeToElement(9),
+            [$"order{Utilities.GetArgumentsId(new object[] { 6 })}"] = JsonSerializer.SerializeToElement(7)
+        };
+
+        Assert.Equal(7, instance.GetFirstMethodValue<int>("order"));
+    }
+
     private sealed class TestType : GraphQLTypeBase { }
 }

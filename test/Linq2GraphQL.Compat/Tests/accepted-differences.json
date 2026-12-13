@@ -1,3 +1,5 @@
 {
-  "Errors_CancelledBeforeSending": "#123 checks the token before sending: an already cancelled call no longer sends the request. It still throws TaskCanceledException."
+  "Errors_CancelledBeforeSending": "#123 checks the token before sending: an already cancelled call no longer sends the request. It still throws TaskCanceledException.",
+  "Response_BadRequestWithErrors": "A typed query reads a GraphQL body on a non-success status as GraphQL errors, the same as GraphClient.ExecuteAsync for text queries: ExecuteAsync throws GraphQueryExecutionException with the server's errors and ExecuteWithResultAsync returns them, in place of GraphQueryRequestException.",
+  "Response_UnauthorizedWithErrors": "A typed query reads a GraphQL body on a non-success status as GraphQL errors, the same as GraphClient.ExecuteAsync for text queries: ExecuteAsync throws GraphQueryExecutionException with the server's errors and ExecuteWithResultAsync returns them, in place of GraphQueryRequestException."
 }

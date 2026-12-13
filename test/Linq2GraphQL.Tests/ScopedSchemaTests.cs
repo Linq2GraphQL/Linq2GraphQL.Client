@@ -67,6 +67,34 @@ public class ScopedSchemaTests
     }
 
     [Fact]
+    public void Omit_OnAType_AlsoHidesTheFieldOnItsInterface()
+    {
+        var schema = Scope(o =>
+        {
+            o.AllowQuery(c => c.Query.Animals);
+            o.Omit<Pig>(p => p.Name);
+        });
+
+        Fields(schema, "Pig").ShouldNotContain("name");
+        Fields(schema, "IAnimal").ShouldNotContain("name");
+        Fields(schema, "Spider").ShouldContain("name");
+    }
+
+    [Fact]
+    public void Omit_OnAnInterface_AlsoHidesTheFieldOnItsImplementations()
+    {
+        var schema = Scope(o =>
+        {
+            o.AllowQuery(c => c.Query.Animals);
+            o.Omit<IAnimal>(a => a.Name);
+        });
+
+        Fields(schema, "IAnimal").ShouldNotContain("name");
+        Fields(schema, "Pig").ShouldNotContain("name");
+        Fields(schema, "Spider").ShouldNotContain("name");
+    }
+
+    [Fact]
     public void Omit_RemovesTheFieldAndTypesOnlyItReached()
     {
         var schema = Scope(o =>

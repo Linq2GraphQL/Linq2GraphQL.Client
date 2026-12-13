@@ -84,6 +84,10 @@ internal sealed class QueryValidator(ScopedSchema schema)
         private readonly Dictionary<string, GraphQLFragmentDefinition> fragments = new();
         private readonly Dictionary<string, TypeRef> declaredVariables = new();
 
+        // A fragment is checked once per parent type: fragments that spread others twice would otherwise make
+        // the check grow exponentially with the number of fragments.
+        private readonly HashSet<(string Fragment, string Parent)> checkedSpreads = new();
+
         public List<ValidationError> Errors { get; } = [];
 
         public void Validate(string query, JsonElement? variables)
@@ -131,17 +135,33 @@ internal sealed class QueryValidator(ScopedSchema schema)
                 return;
             }
 
+            RejectDirectives(operation.Directives, "", "the operation");
             ValidateVariableDefinitions(operation, variables);
             ValidateSelections(model.Type(model.QueryType), operation.SelectionSet, "", []);
         }
 
         private void ValidateVariableDefinitions(GraphQLOperationDefinition operation, JsonElement? variables)
         {
+            if (variables is { ValueKind: not (JsonValueKind.Object or JsonValueKind.Null or JsonValueKind.Undefined) } notObject)
+            {
+                Error("", $"variables must be a JSON object such as {{\"id\": 1}}, not a {notObject.ValueKind.ToString().ToLowerInvariant()}.");
+            }
+
+            if (variables is { ValueKind: JsonValueKind.Object } all)
+            {
+                var names = new HashSet<string>();
+                foreach (var property in all.EnumerateObject().Where(e => !names.Add(e.Name)))
+                {
+                    Error("$" + property.Name, $"Variable ${property.Name} is given more than once.");
+                }
+            }
+
             foreach (var definition in operation.Variables?.Items ?? [])
             {
                 var name = Name(definition.Variable.Name);
                 var type = TypeRefOf(definition.Type);
                 var path = "$" + name;
+                RejectDirectives(definition.Directives, path, "a variable");
 
                 if (model.Type(type.NamedType) is not { } namedType)
                 {
@@ -226,6 +246,14 @@ internal sealed class QueryValidator(ScopedSchema schema)
                 Error(path, $"Fragment {name} spreads itself.");
                 return;
             }
+
+            if (!checkedSpreads.Add((name, parent.Name)))
+            {
+                fragmentsInUse.Remove(name);
+                return;
+            }
+
+            RejectDirectives(fragment.Directives, path, $"fragment {name}");
 
             if (FragmentType(parent, Name(fragment.TypeCondition.Type.Name), path) is { } type)
             {
@@ -366,7 +394,31 @@ internal sealed class QueryValidator(ScopedSchema schema)
                 if (name is not ("include" or "skip"))
                 {
                     Error(path, $"Directive @{name} is not supported; only @include and @skip are.");
+                    continue;
                 }
+
+                var arguments = directive.Arguments?.Items ?? [];
+                var condition = arguments.Count == 1 && Name(arguments[0].Name) == "if" ? arguments[0].Value : null;
+                var valid = condition switch
+                {
+                    GraphQLBooleanValue => true,
+                    GraphQLVariable variable => declaredVariables.TryGetValue(Name(variable.Name), out var declared) &&
+                                                declared.NamedType == "Boolean",
+                    _ => false
+                };
+
+                if (!valid)
+                {
+                    Error(path, $"@{name} takes one argument, `if`, with true, false or a declared Boolean variable.");
+                }
+            }
+        }
+
+        private void RejectDirectives(GraphQLDirectives directives, string path, string location)
+        {
+            if (directives?.Items.Count > 0)
+            {
+                Error(path, $"Directives are not allowed on {location}; use @include or @skip on a field or fragment spread.");
             }
         }
 

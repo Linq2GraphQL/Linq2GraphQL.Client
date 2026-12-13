@@ -173,7 +173,7 @@ namespace Linq2GraphQL.Generator
             Console.WriteLine("Generate Interfaces");
 
             var classInterfacesList = schema.GetClassTypes()?.Where(e => e.HasInterfaces)
-                                          ?.SelectMany(i => i.Interfaces?.ToDictionary(e => i.Name, e => e.Name))
+                                          ?.SelectMany(i => i.Interfaces.Select(e => KeyValuePair.Create(i.Name, e.Name)))
                                           ?.ToList() ??
                                       new List<KeyValuePair<string, string>>();
 
@@ -361,13 +361,13 @@ namespace Linq2GraphQL.Generator
             foreach (var classType in schema.GetClassTypes()
                          .Where(e => e.Kind != TypeKind.InputObject && !e.IsPageInfo()))
             {
-                types.Add(classType.Name);
+                types.Add(classType.CSharpName);
             }
 
             foreach (var interfaceType in schema.GetInterfaces())
             {
-                types.Add(interfaceType.Name);
-                types.Add(interfaceType.Name + "__Concrete");
+                types.Add(interfaceType.CSharpName);
+                types.Add(interfaceType.CSharpName + "__Concrete");
             }
 
             foreach (var field in new[] { queryType, mutationType, subscriptionType }
@@ -377,7 +377,7 @@ namespace Linq2GraphQL.Generator
             }
 
             // A type reached only through properties still gets a context property named after it.
-            types.UnionWith(schema.GetEnums().Select(e => e.Name).Where(ContextMemberNames.Contains));
+            types.UnionWith(schema.GetEnums().Select(e => e.CSharpName).Where(ContextMemberNames.Contains));
 
             var attributes = string.Concat(types.Select(e => ContextMemberNames.Contains(e)
                 ? $"[JsonSerializable(typeof({e}), TypeInfoPropertyName = \"__{e}\")]\n"
