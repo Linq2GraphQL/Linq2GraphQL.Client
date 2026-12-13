@@ -168,8 +168,8 @@ internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptio
             return;
         }
 
-        await Parallel.ForEachAsync(phase, CreateParallelOptions(cancellationToken),
-            (item, token) => new ValueTask(ExecuteStandaloneAsync(item, order[item], token)));
+        await ForEachConcurrentlyAsync(phase,
+            (item, token) => ExecuteStandaloneAsync(item, order[item], token), cancellationToken);
     }
 
     private async Task ExecuteStandaloneAsync(GraphBatchItem item, int order, CancellationToken cancellationToken)
@@ -218,8 +218,8 @@ internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptio
             return;
         }
 
-        await Parallel.ForEachAsync(chunks, CreateParallelOptions(cancellationToken),
-            (chunk, token) => new ValueTask(SendChunkAsync(operationType, chunk, false, order, token)));
+        await ForEachConcurrentlyAsync(chunks,
+            (chunk, token) => SendChunkAsync(operationType, chunk, false, order, token), cancellationToken);
     }
 
     private async Task SendChunkAsync(OperationType operationType, IReadOnlyList<GraphBatchItem> chunk,
@@ -380,12 +380,63 @@ internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptio
         return value.Length <= MaxErrorMessageLength ? value : value[..MaxErrorMessageLength] + "...(truncated)";
     }
 
-    private ParallelOptions CreateParallelOptions(CancellationToken cancellationToken)
+    /// <summary>
+    /// Does what <c>Parallel.ForEachAsync</c> did here: at most <see cref="GraphBatchOptions.MaxDegreeOfParallelism"/>
+    /// workers, started without the caller's synchronization context, and an item that throws cancels the others
+    /// and stops new ones. But the workers start inline, not as new tasks, so the batch completes synchronously
+    /// when the HTTP handler does: an app that answers prerendered requests from a recording gets its data in the
+    /// first render. The cost is that the synchronous start of the first requests runs on the caller's thread.
+    /// </summary>
+    private async Task ForEachConcurrentlyAsync<T>(IEnumerable<T> items, Func<T, CancellationToken, Task> body,
+        CancellationToken cancellationToken)
     {
-        return new ParallelOptions
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var pending = items.GetEnumerator();
+        var workers = new Task[options.MaxDegreeOfParallelism];
+
+        var callerContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        try
         {
-            MaxDegreeOfParallelism = options.MaxDegreeOfParallelism, CancellationToken = cancellationToken
-        };
+            for (var i = 0; i < workers.Length; i++)
+            {
+                workers[i] = RunWorkerAsync();
+            }
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(callerContext);
+        }
+
+        await Task.WhenAll(workers);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        async Task RunWorkerAsync()
+        {
+            while (true)
+            {
+                T item;
+                lock (pending)
+                {
+                    if (stop.IsCancellationRequested || !pending.MoveNext())
+                    {
+                        return;
+                    }
+
+                    item = pending.Current;
+                }
+
+                try
+                {
+                    await body(item, stop.Token);
+                }
+                catch
+                {
+                    stop.Cancel();
+                    throw;
+                }
+            }
+        }
     }
 
     private void AddExecutionError(int order, GraphQueryExecutionException exception)
