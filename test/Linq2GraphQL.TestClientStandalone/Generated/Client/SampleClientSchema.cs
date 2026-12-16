@@ -508,7 +508,7 @@ public static partial class SampleClientSchema
           orderDate: DateTime!
           orderDateTime: DateTime!
           orderDay: LocalDate!
-          lines: [OrderLine!]!
+          lines(where: OrderLineFilterInput): [OrderLine!]!
           entryTime: LocalTime
           grade: String @deprecated(reason: "This propery is obsolete and should not be used!")
         }

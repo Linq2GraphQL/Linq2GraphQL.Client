@@ -25,6 +25,13 @@ public static class <#= classType.CSharpName #>Extensions
 <# } #>
     public static <#= GetFieldCSharpName(field) #> <#= field.CSharpName #>(this <#= classType.CSharpName #>  <#= classType.CSharpVariableName #>, <#= field.GetArgString(true) #>)
     {
+<# if (field.AllArgsOptional) { #>
+        if (<#= field.GetArgsAllNullCondition() #>)
+        {
+            return <#= classType.CSharpVariableName #>.<#= field.CSharpName #>;
+        }
+
+<# } #>
         return <#= classType.CSharpVariableName #>.GetMethodValue<<#= GetFieldCSharpName(field) #>>("<#= field.Name #>", <#= field.GetArgNames() #>);
     }
 
@@ -50,7 +57,12 @@ public partial class <#= classType.CSharpName #> <#= classType.GetInterfacesStri
 <# if (field.IsMethod) { #>
     private LazyProperty<<#= GetFieldCSharpName(field) #>> _<#= field.Name #> = new();
     /// <summary>
+<# if (field.AllArgsOptional) { #>
+    /// Selects the field without arguments; use the <#= field.CSharpName #>(...) method to pass them.
+    /// Reading it after a query that passed arguments returns the first result.
+<# } else { #>
     /// Do not use in Query, only to retrive result
+<# } #>
     /// </summary>
 <# if (field.HasDescriptionAttribute) { #>
     <#= field.DescriptionAttribute #>
@@ -58,7 +70,15 @@ public partial class <#= classType.CSharpName #> <#= classType.GetInterfacesStri
 <# if (field.IsDeprecated) { #>
     [Obsolete("<#= field.SafeDeprecationReason #>")]
 <# } #>
-    public <#= GetFieldCSharpName(field) #> <#= field.CSharpName #> => _<#= field.Name #>.Value(() => GetFirstMethodValue<<#= GetFieldCSharpName(field) #>>("<#= field.Name #>"));
+<# if (field.AllArgsOptional) { #>
+    [GraphQLMember("<#= field.Name #>")]
+    [JsonPropertyName("<#= field.Name #>")]
+<# } #>
+    public <#= GetFieldCSharpName(field) #> <#= field.CSharpName #>
+    {
+        get => _<#= field.Name #>.Value(() => GetFirstMethodValue<<#= GetFieldCSharpName(field) #>>("<#= field.Name #>"));
+        set => _<#= field.Name #>.Set(value);
+    }
 
 <# } else { #>
 <# if (field.HasDescription) { #>

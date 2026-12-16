@@ -65,13 +65,21 @@ public partial class Customer : GraphQLTypeBase
     /// <summary>
     /// Do not use in Query, only to retrive result
     /// </summary>
-    public List<Customer> RelatedCustomers => _relatedCustomers.Value(() => GetFirstMethodValue<List<Customer>>("relatedCustomers"));
+    public List<Customer> RelatedCustomers
+    {
+        get => _relatedCustomers.Value(() => GetFirstMethodValue<List<Customer>>("relatedCustomers"));
+        set => _relatedCustomers.Set(value);
+    }
 
     private LazyProperty<Customer> _relatedCustomer = new();
     /// <summary>
     /// Do not use in Query, only to retrive result
     /// </summary>
-    public Customer RelatedCustomer => _relatedCustomer.Value(() => GetFirstMethodValue<Customer>("relatedCustomer"));
+    public Customer RelatedCustomer
+    {
+        get => _relatedCustomer.Value(() => GetFirstMethodValue<Customer>("relatedCustomer"));
+        set => _relatedCustomer.Set(value);
+    }
 
     protected override System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver __TypeInfoResolver => SampleClientJsonContext.Default;
 

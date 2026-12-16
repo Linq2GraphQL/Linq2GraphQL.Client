@@ -17,7 +17,7 @@ Types:
   interface IAnimal { name: String!  numberOfLegs: Int! }
   type Pig implements IAnimal { spices: String!  name: String!  numberOfLegs: Int!  speed: Int! }
   type Spider implements IAnimal { poisonous: Boolean!  name: String!  numberOfLegs: Int!  speed: Int! }
-  type Order { orderHello(name: String!, first: Int! = 0): String!  orderAddress(addressType: AddressType!): Address!  orderId: UUID!  customer: Customer!  address: Address  orderDate: DateTime!  orderDateTime: DateTime!  orderDay: LocalDate!  lines: [OrderLine!]!  entryTime: LocalTime }
+  type Order { orderHello(name: String!, first: Int! = 0): String!  orderAddress(addressType: AddressType!): Address!  orderId: UUID!  customer: Customer!  address: Address  orderDate: DateTime!  orderDateTime: DateTime!  orderDay: LocalDate!  lines(where: OrderLineFilterInput): [OrderLine!]!  entryTime: LocalTime }
   type Customer { customerId: UUID!  customerName: String!  status: CustomerStatus!  orders: [Order!]!  created: DateTime  relatedCustomers(relationType: Int!): [Customer]  relatedCustomer(relationType: Int!): Customer }
   type OrderLine { lineNumber: Int!  order: Order!  item: Item  price: Decimal!  quantity: Float! }
   type Address { name: String!  street: String!  postalCode: String!  createdDate: LocalDate! }
