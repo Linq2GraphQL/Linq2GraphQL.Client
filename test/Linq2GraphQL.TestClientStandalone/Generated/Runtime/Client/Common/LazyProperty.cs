@@ -31,5 +31,14 @@ namespace Linq2GraphQL.TestClientStandalone.Runtime.Common
             }
             return _result;
         }
+
+        /// <summary>
+        ///     Stores a value, which <see cref="Value" /> then returns without calling its factory.
+        /// </summary>
+        public void Set(T value)
+        {
+            _result = value;
+            _initialized = true;
+        }
     }
 }

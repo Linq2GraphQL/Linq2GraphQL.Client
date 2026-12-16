@@ -63,7 +63,7 @@ Types:
     orderDate: DateTime!
     orderDateTime: DateTime!
     orderDay: LocalDate!
-    lines: [OrderLine!]!
+    lines(where: OrderLineFilterInput): [OrderLine!]!
     entryTime: LocalTime
   }
   "A B2B customer \"account\"."

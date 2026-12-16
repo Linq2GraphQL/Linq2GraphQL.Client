@@ -14,6 +14,8 @@ public class Order
     public DateTimeOffset OrderDate { get; set; }
     public DateTime OrderDateTime { get; set; }
     public DateOnly OrderDay { get; set; }
+    // Filtering adds an optional "where" argument, which must not change how existing clients select the field.
+    [HotChocolate.Data.UseFiltering]
     public List<OrderLine> Lines { get; set; } = new();
     public TimeOnly? EntryTime { get; set; }
 

@@ -195,6 +195,13 @@ public class Field : BaseField
     public List<Arg> Args { get; set; }
     public bool IsMethod => Args != null && Args.Any();
 
+    /// <summary>
+    /// A field whose every argument may be left out (each generated parameter defaults to null). Selecting it
+    /// without arguments is a valid query, so it keeps a queryable property next to its method: adding optional
+    /// arguments to a field on the server then does not change how existing client code selects it.
+    /// </summary>
+    public bool AllArgsOptional => IsMethod && Args.All(e => !e.CoreType.OuterNoneNull);
+
     public bool SupportCursorPaging()
     {
         if (!GraphqlType.ContainPageInfo())
@@ -219,6 +226,14 @@ public class Field : BaseField
     {
         if (Args == null) return null;
         return string.Join(", ", Args.Select(e => e.Name));
+    }
+
+    /// <summary>
+    /// A C# condition that holds when the method was called with every argument left out.
+    /// </summary>
+    public string GetArgsAllNullCondition()
+    {
+        return string.Join(" && ", Args.Select(e => $"{e.Name} == null"));
     }
 
     public string GetArgString(bool addTypeAttribute)

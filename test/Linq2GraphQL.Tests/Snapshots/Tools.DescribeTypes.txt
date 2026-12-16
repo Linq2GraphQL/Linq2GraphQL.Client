@@ -16,4 +16,4 @@ Type Custmer is not available. Did you mean `Customer`? Available: IAnimal, Pig,
 
 Related types:
 enum CustomerStatus { ACTIVE DISABLED }
-type Order { orderHello(name: String!, first: Int! = 0): String!  orderAddress(addressType: AddressType!): Address!  orderId: UUID!  customer: Customer!  address: Address  orderDate: DateTime!  orderDateTime: DateTime!  orderDay: LocalDate!  lines: [OrderLine!]!  entryTime: LocalTime }
+type Order { orderHello(name: String!, first: Int! = 0): String!  orderAddress(addressType: AddressType!): Address!  orderId: UUID!  customer: Customer!  address: Address  orderDate: DateTime!  orderDateTime: DateTime!  orderDay: LocalDate!  lines(where: OrderLineFilterInput): [OrderLine!]!  entryTime: LocalTime }
