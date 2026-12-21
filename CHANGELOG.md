@@ -5,7 +5,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1-prerelease] - 2026-12-21
+
+The minor version moves to 1.1 for the changes below, made since the 1.0 prereleases. Many of
+them were already published in later `1.0.x-prerelease` builds; from here on the packages are
+`1.1.x-prerelease`.
+
 ### Added
+
+- **Batches.** `CreateBatch().Query(...).OnResult(...).ExecuteAsync()` runs several queries
+  together: they are merged into aliased root fields of one operation, split into chunks that are
+  sent in parallel, and a request the server rejects is split and sent again. Mutations keep their
+  order. The queries themselves do not change, so each can still be run on its own.
+- **Generated clients explain themselves to coding agents.** The generator writes
+  `schema.graphql` and a `README.md` next to every client: where to look, how GraphQL names map to
+  C# and the rules for `Select`. It never overwrites a hand-written file of the same name.
+  Generated methods get the schema description as their summary, a `param` line for each argument
+  and a `cref` to the query type they return. The `Linq2GraphQL.Client` package ships a README.
+- `LazyProperty<T>.Set(T)`, so generated properties of fields with arguments can be assigned
+  (handy in tests).
+- Generator API: `ClientGenerator.ReadSchemaAsync`, `ReadSchema`, `ReadSchemaFromSdl` and
+  `Generate(RootSchema)` read a schema once and generate from it more than once, and
+  `Schema.GetScalars()` lists the schema's scalars with the C# type each maps to. The online
+  generator on the docs site uses them to review scalar mappings before generating.
 
 - **Operation names.** Every operation is named after its root field, in the query text
   (`query Orders(...)`) and as the request's `operationName`, so server logs and tracing tools
@@ -135,6 +157,16 @@ Behaviour changes that callers may notice. None of them changes a public signatu
   https throws `ArgumentException`, not `Exception`, and a subscription without a URL throws
   `InvalidOperationException`. An SSE subscription that fails to connect keeps the original error
   as `InnerException`.
+- **`Select` projections are null safe.** A null object or list in the response gives null or the
+  default value in the projection instead of a `NullReferenceException`.
+- **Generator: the command line's schema source replaces the settings file's.** An endpoint
+  argument or `--schema` on the command line replaces both `endpoint` and `schema` from
+  `linq2graphql.json`, so a checked-in settings file with `endpoint` no longer blocks
+  `Linq2GraphQL --schema schema.graphql`, and the other way round. Giving both an endpoint and a
+  schema file is an error only when both come from the same place.
+- **Generator: a built-in scalar cannot be mapped to null.** `"scalarMappings": { "Int": null }`
+  (or `Float`, `String`, `Boolean`) now fails with a clear error. Before, it produced a client that
+  referred to a class that was never generated. Mapping a built-in to another type still works.
 
 - **Every request carries an operation name.** The query text and the request body change on
   the wire (`query Hello{ ... }` instead of `query{ ... }`, plus `operationName`). Servers
@@ -208,6 +240,29 @@ Behaviour changes that callers may notice. None of them changes a public signatu
 
 ### Fixed
 
+- **A field that gains only optional arguments stays queryable** (#151). When a field got
+  arguments that are all optional (Hot Chocolate's `UseFiltering()` on a nested collection, say),
+  the generator turned its property into a read-only accessor: `.Include(o => o.Lines)` still
+  compiled but no longer selected the field, and code that assigned the property stopped
+  compiling. Regenerated, the property keeps `[GraphQLMember]` and a setter, so `Include` selects
+  the field without arguments, and the method `o.Lines(where)` stays next to it. Fields with
+  required arguments still have no `[GraphQLMember]` on their property.
+- Two arguments at the same depth under different parents got the same variable name, and the
+  server rejected the query. Every variable now has a unique name.
+- `GetFirstMethodValue` reads only the exact response key, so `relatedCustomer` no longer reads
+  `relatedCustomers`.
+- Calling `GetRequest()` before the first query no longer skips safe mode's setup.
+- WebSocket: the client pings a quiet `graphql-transport-ws` connection, and `StartAsync` fails at
+  once when the server closes the socket before `connection_ack`.
+- Agent tools: omits apply through interfaces, each fragment is checked once for each parent type,
+  duplicate or non-object variables and directives in the wrong place are rejected, and a transport
+  failure is returned as `requestError`.
+- Generator: types that implement two interfaces, lowercase type names, deprecation reasons with
+  backslashes or line breaks, and the nullability of nested lists (taken from the outer list) generate
+  correctly.
+- Standalone clients compile in a project that builds XML docs with warnings as errors. The runtime
+  copy had missing `param` tags and `cref`s that were ambiguous or resolved only under the package
+  namespace. The standalone build check now builds with docs and warnings as errors.
 - A batch now completes synchronously when the HTTP handler answers synchronously, as a single query
   already did. Before, the batch started its requests with `Parallel.ForEachAsync`, which always
   continues on new tasks. An app that prerenders on the host and answers the same requests in the
