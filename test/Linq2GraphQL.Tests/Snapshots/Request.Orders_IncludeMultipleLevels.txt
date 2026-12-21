@@ -1,4 +1,4 @@
-query($first_1_1: Int ){ 
+query Orders($first_1_1: Int ){ 
 orders(first:$first_1_1 )
 {
 nodes

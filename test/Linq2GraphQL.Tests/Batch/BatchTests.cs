@@ -194,7 +194,7 @@ public class BatchTests : IDisposable
 
         Assert.Equal("Hello, World!", hello);
         Assert.Equal("New Name is: A", name);
-        Assert.Equal(["mutation", "query"], server.Operations.Select(o => o.Query.Split('(', '{')[0]).Order());
+        Assert.Equal(["mutation", "query"], server.Operations.Select(o => o.Query.Split(' ', '(', '{')[0]).Order());
     }
 
     [Fact]
@@ -261,7 +261,7 @@ public class BatchTests : IDisposable
             .Query(c => c.Query.Hello("b").Select().OnResult(_ => { }))
             .ExecuteAsync();
 
-        Assert.Equal(["query", "mutation", "query"], server.Operations.Select(o => o.Query.Split('(', '{')[0]));
+        Assert.Equal(["query", "mutation", "query"], server.Operations.Select(o => o.Query.Split(' ', '(', '{')[0]));
         Assert.Contains("b2:hello", server.Operations[2].Query);
     }
 

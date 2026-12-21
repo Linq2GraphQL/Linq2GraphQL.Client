@@ -35,4 +35,32 @@ public interface IMutationMethods
     /// <returns>A <see cref="GraphQuery{T}"/> for the <c>addCustomer</c> field. Nothing is sent until it is executed.</returns>
     GraphQuery<Customer> AddCustomer(CustomerInput customer = null);
 
+    /// <summary>
+    /// Executes the uploadFile GraphQL operation
+    /// </summary>
+    /// <param name="file"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>uploadFile</c> field. Nothing is sent until it is executed.</returns>
+    GraphQuery<UploadedFile> UploadFile(GraphFile file = null);
+
+    /// <summary>
+    /// Executes the uploadFiles GraphQL operation
+    /// </summary>
+    /// <param name="files"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>uploadFiles</c> field. Nothing is sent until it is executed.</returns>
+    GraphQuery<List<UploadedFile>> UploadFiles(List<GraphFile> files = null);
+
+    /// <summary>
+    /// Executes the uploadAttachments GraphQL operation
+    /// </summary>
+    /// <param name="input"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>uploadAttachments</c> field. Nothing is sent until it is executed.</returns>
+    GraphQuery<List<UploadedFile>> UploadAttachments(AttachmentsInput input = null);
+
+    /// <summary>
+    /// Executes the describePet GraphQL operation
+    /// </summary>
+    /// <param name="pet"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>describePet</c> field. Nothing is sent until it is executed.</returns>
+    GraphQuery<string> DescribePet(PetInput pet = null);
+
 }

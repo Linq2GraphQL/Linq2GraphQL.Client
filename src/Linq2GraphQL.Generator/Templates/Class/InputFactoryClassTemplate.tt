@@ -37,7 +37,7 @@ public static class <#= input.CSharpName #>Extensions
             var coreType = field.CoreType;
 #>
 <#
-            if (coreType.CSharpType.IsValueTypeOrString() || coreType.IsEnum)
+            if (coreType.CSharpType.IsValueTypeOrString() || coreType.IsEnum || coreType.CSharpType == typeof(GraphFile))
             {
 #>
 

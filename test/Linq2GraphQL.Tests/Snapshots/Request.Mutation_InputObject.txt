@@ -1,4 +1,4 @@
-mutation($customer_1_1: CustomerInput ){ 
+mutation AddCustomer($customer_1_1: CustomerInput ){ 
 addCustomer(customer:$customer_1_1 )
 {
   customerId

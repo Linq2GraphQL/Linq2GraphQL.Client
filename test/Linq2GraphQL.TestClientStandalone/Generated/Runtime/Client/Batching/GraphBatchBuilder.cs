@@ -14,7 +14,6 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Linq2GraphQL.TestClientStandalone.Runtime.Common;
@@ -233,7 +232,7 @@ internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptio
         BatchEnvelope envelope;
         try
         {
-            envelope = await SendAsync(graphClient, request, chunk, cancellationToken);
+            envelope = await SendAsync(graphClient, request, operationType, chunk, cancellationToken);
         }
         catch (BatchRejectedException rejected) when (!cancellationToken.IsCancellationRequested)
         {
@@ -324,31 +323,31 @@ internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptio
             selections.Append(item.GetSelectionText());
         }
 
+        // A single query keeps its own name; merged queries get one name for the whole request.
+        var isBatch = chunk.Count > 1;
+        var name = chunk[0].Client.GetOperationName(operationType, chunk.Select(item => item.RootField).ToList(),
+            isBatch, isBatch ? null : chunk[0].OperationName);
+
         return new GraphQLRequest
         {
-            Query = Utilities.GetOperationText(operationType,
+            Query = Utilities.GetOperationText(operationType, name,
                 variables.Select(variable => (variable.Name, variable.GraphType)).ToList(), selections.ToString()),
+            OperationName = name,
             Variables = variables.ToDictionary(variable => variable.Name, variable => variable.Value)
         };
     }
 
     private static async Task<BatchEnvelope> SendAsync(GraphClient graphClient, GraphQLRequest graphRequest,
-        IReadOnlyList<GraphBatchItem> chunk, CancellationToken cancellationToken)
+        OperationType operationType, IReadOnlyList<GraphBatchItem> chunk, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "")
-        {
-            Content = JsonContent.Create(graphRequest, options: graphClient.SerializerOptions)
-        };
-        await graphClient.ConfigureRequestAsync(request, cancellationToken);
-
-        using var response = await graphClient.HttpClient.SendAsync(request, cancellationToken);
-        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        using var response = await GraphRequestSender.SendAsync(graphClient, graphRequest, operationType,
+            cancellationToken);
         var slots = chunk.ToDictionary(item => item.Alias, IGraphBatchSlot (item) => item);
 
         BatchEnvelope envelope = null;
         try
         {
-            envelope = GraphEnvelopeReader.ReadBatch(content, slots, graphClient.SerializerOptions);
+            envelope = GraphEnvelopeReader.ReadBatch(response.Body, slots, graphClient.SerializerOptions);
         }
         catch (JsonException)
         {
@@ -364,7 +363,7 @@ internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptio
         var reason = response.IsSuccessStatusCode
             ? $"The response is not a GraphQL response, it has neither data nor errors. Status code {response.StatusCode} Body: "
             : $"Http error! Status code {response.StatusCode} Error: ";
-        var failure = new GraphQueryRequestException(reason + Truncate(Encoding.UTF8.GetString(content)),
+        var failure = new GraphQueryRequestException(reason + Truncate(Encoding.UTF8.GetString(response.Body)),
             graphRequest.Query, graphRequest.Variables);
 
         if (response.StatusCode == HttpStatusCode.RequestEntityTooLarge)

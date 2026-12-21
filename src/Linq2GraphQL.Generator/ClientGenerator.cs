@@ -78,15 +78,26 @@ namespace Linq2GraphQL.Generator
                 query = General.IntrospectionQuery;
             }
 
-            using var response = await httpClient.PostAsJsonAsync(uri, new { query = query });
-            if (!response.IsSuccessStatusCode)
+            var (succeeded, body) = await PostIntrospectionAsync(httpClient, uri, query);
+            if (!succeeded || !HasSchema(body))
             {
-                throw new Exception(
-                    $"Failed to get schema. Error: {response.StatusCode}. Details: {await response.Content?.ReadAsStringAsync()}");
+                // A server that predates isOneOf rejects a query asking for it: ask again without it, and every
+                // input object is read as an ordinary one.
+                var (retrySucceeded, retryBody) = await PostIntrospectionAsync(httpClient, uri, General.WithoutOneOf(query));
+                if (retrySucceeded && HasSchema(retryBody))
+                {
+                    Console.WriteLine("The server does not support isOneOf; @oneOf input objects are generated as ordinary inputs.");
+                    (succeeded, body) = (true, retryBody);
+                }
+            }
+
+            if (!succeeded)
+            {
+                throw new Exception($"Failed to get schema. Details: {body}");
             }
 
             Console.WriteLine("Reading and deserializing schema information ...");
-            return ReadSchema(await response.Content.ReadAsStringAsync());
+            return ReadSchema(body);
         }
 
         public List<FileEntry> Generate(string schemaJson)
@@ -97,6 +108,33 @@ namespace Linq2GraphQL.Generator
         /// <summary>
         /// Reads an introspection result without generating anything.
         /// </summary>
+        private static async Task<(bool Succeeded, string Body)> PostIntrospectionAsync(HttpClient httpClient, Uri uri,
+            string query)
+        {
+            using var response = await httpClient.PostAsJsonAsync(uri, new { query = query });
+            var body = await response.Content.ReadAsStringAsync();
+            return response.IsSuccessStatusCode
+                ? (true, body)
+                : (false, $"Error: {response.StatusCode}. Details: {body}");
+        }
+
+        /// <summary>Whether an introspection response carries the schema, rather than only errors.</summary>
+        private static bool HasSchema(string body)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(body);
+                return document.RootElement.TryGetProperty("data", out var data)
+                       && data.ValueKind == JsonValueKind.Object
+                       && data.TryGetProperty("__schema", out var schema)
+                       && schema.ValueKind == JsonValueKind.Object;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+
         public RootSchema ReadSchema(string schemaJson)
         {
             return JsonSerializer.Deserialize<RootSchema>(schemaJson,

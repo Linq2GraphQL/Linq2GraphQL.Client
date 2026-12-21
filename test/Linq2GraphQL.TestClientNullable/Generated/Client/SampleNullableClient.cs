@@ -80,7 +80,7 @@ public class SampleNullableClient : ISampleNullableClient, IGraphClientSource<Sa
 
     /// <summary>
     /// The underlying client, for example to execute a query written as GraphQL text with
-    /// <see cref="Linq2GraphQL.Client.GraphClient.ExecuteAsync"/>.
+    /// <see cref="Linq2GraphQL.Client.GraphClient.ExecuteAsync(string, System.Collections.Generic.IDictionary{string, object}, System.Threading.CancellationToken)"/>.
     /// </summary>
     public GraphClient GraphClient => client;
 

@@ -1,0 +1,166 @@
+@page "/requests"
+
+<PageTitle>Requests - Linq2GraphQL</PageTitle>
+
+<h1 class="page-heading">Requests</h1>
+<p class="lead text-secondary">
+    How the client sends a request is set in <code>GraphClientOptions</code>: the name each operation gets,
+    whether a query goes out as text or as the hash of a persisted query, and whether it is a POST or a GET.
+</p>
+
+<section class="doc-section">
+    <h2 id="operation-names">Operation names</h2>
+    <p>
+        Every operation is named after its root field, in the query text and in the request's
+        <code>operationName</code>. Server logs and tracing tools, such as Hot Chocolate's telemetry or Apollo
+        Studio, group requests by that name:
+    </p>
+    <CodeBlock Code="@NamesCSharp"/>
+    <CodeBlock Title="Sent" Language="text" Code="@NamesGraphQL"/>
+    <ul>
+        <li>
+            <code>WithOperationName</code> after <code>Select</code> sets the name of one query, mutation or
+            subscription. A name must match <code>[_A-Za-z][_0-9A-Za-z]*</code>; anything else throws
+            <code>ArgumentException</code> at once.
+        </li>
+        <li>
+            A batch that merges several queries is named <code>Batch</code> followed by their root fields, cut to
+            64 characters: <code>BatchFilmPersonAllPlanets</code>.
+        </li>
+        <li>
+            <code>OperationNameProvider</code> names every operation of a client, for example with a prefix per
+            app. It gets the operation type, the root fields and whether it is a batch; returning null falls back
+            to the default.
+        </li>
+        <li>
+            <code>OperationNames = OperationNaming.None</code> sends operations without a name, as clients did
+            before names were added. Use it if your server only accepts documents it already knows by hash.
+        </li>
+        <li>
+            A query written as text, through <code>GraphClient.ExecuteAsync</code>, is sent as written. Pass the
+            operation to run as the <code>operationName</code> argument.
+        </li>
+    </ul>
+    <CodeBlock Code="@NamingOptionsCSharp"/>
+</section>
+
+<section class="doc-section">
+    <h2 id="persisted-queries">Automatic persisted queries</h2>
+    <p>
+        With <code>PersistedQueries = PersistedQueryMode.Automatic</code>, a request carries the SHA-256 hash of
+        its query text instead of the text. The first time a server sees a hash, it answers that it does not know
+        it, and the client sends the request again with the text; from then on, the hash is enough. This is the
+        Apollo protocol, which Hot Chocolate ("automatic persisted operations"), Apollo Server and graphql-java
+        support. It is off by default.
+    </p>
+    <CodeBlock Code="@PersistedCSharp"/>
+    <ul>
+        <li>
+            The client builds the same text for the same query every time, so its hash stays the same and the
+            server's cache keeps working.
+        </li>
+        <li>
+            A server that answers that it does not support persisted queries gets the full text, and the client
+            stops sending hashes to that address for the rest of the process.
+        </li>
+        <li>
+            Queries, mutations, batches and text queries all use it. Subscriptions and requests that upload files
+            always send the text.
+        </li>
+        <li>
+            Request hooks such as <code>ConfigureRequest</code> run for every attempt, so the retry gets fresh
+            headers.
+        </li>
+        <li>
+            It saves bandwidth, but is not an allow-list: a server still runs any query a client sends it.
+        </li>
+    </ul>
+    <p>Hot Chocolate needs SHA-256 hashes and a store for the documents:</p>
+    <CodeBlock Code="@HotChocolateCSharp"/>
+</section>
+
+<section class="doc-section">
+    <h2 id="get">GET requests</h2>
+    <p>
+        Queries can be sent as GET, with the request in the URL, so CDNs and proxies can cache the responses.
+        Mutations, subscriptions and uploads are always sent as POST, and a request whose URL would be longer than
+        <code>MaxGetUrlLength</code> (2048 by default) is sent as POST instead.
+    </p>
+    <CodeBlock Code="@GetCSharp"/>
+    <ul>
+        <li>
+            <code>GraphHttpMethod.GetForPersistedQueries</code> sends only the hash-only request of a persisted
+            query as GET, and the request that carries the text as POST. URLs stay short and cacheable, and query
+            text never ends up in them.
+        </li>
+        <li>
+            The variables go in the URL, where server and proxy logs keep them. Don't send personal data in a query
+            sent as GET.
+        </li>
+        <li>
+            A text query is sent as GET only when it plainly is a query: it starts with <code>query</code> or
+            <code>{</code> and mentions no mutation or subscription.
+        </li>
+    </ul>
+</section>
+
+<section class="doc-section">
+    <h2 id="accept">The Accept header</h2>
+    <p>
+        Every request asks for <code>application/graphql-response+json</code>, the media type of the
+        GraphQL-over-HTTP spec, and <code>application/json</code> after it. A server that knows the new type
+        answers a request it rejects, such as one with an unknown field, with a 4xx status and a GraphQL body; the
+        client reads that body as GraphQL errors, the same as a 200. To send a different <code>Accept</code>,
+        clear it in <code>ConfigureRequest</code>, or set it in the <code>HttpClient</code>'s default headers.
+    </p>
+</section>
+
+@code {
+    private const string NamesCSharp = """
+        var films = await starWarsClient.Query
+            .AllFilms(first: 3)
+            .Select(e => e.Films.Select(f => f.Title))
+            .ExecuteAsync();
+        """;
+
+    private const string NamesGraphQL = """
+        query AllFilms($first_1_1: Int) {
+          allFilms(first: $first_1_1) { films { title } }
+        }
+        """;
+
+    private const string NamingOptionsCSharp = """
+        // One query
+        var titles = await starWarsClient.Query
+            .AllFilms(first: 3)
+            .Select(e => e.Films.Select(f => f.Title))
+            .WithOperationName("HomePageFilms")
+            .ExecuteAsync();
+
+        // Every operation of a client
+        services.AddStarWarsClient(options =>
+            options.OperationNameProvider = context => "Web_" + string.Join("_", context.RootFields));
+        """;
+
+    private const string PersistedCSharp = """
+        services.AddStarWarsClient(options =>
+            options.PersistedQueries = PersistedQueryMode.Automatic);
+        """;
+
+    private const string HotChocolateCSharp = """
+        builder.Services
+            .AddGraphQLServer()
+            .AddQueryType<Query>()
+            .UseAutomaticPersistedOperationPipeline()
+            .AddSha256DocumentHashProvider(HashFormat.Hex)
+            .AddInMemoryOperationDocumentStorage(); // package HotChocolate.PersistedOperations.InMemory
+        """;
+
+    private const string GetCSharp = """
+        services.AddStarWarsClient(options =>
+        {
+            options.QueryHttpMethod = GraphHttpMethod.Get;
+            options.MaxGetUrlLength = 4096;
+        });
+        """;
+}

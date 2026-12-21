@@ -1,4 +1,5 @@
 using Linq2GraphQL.TestServer;
+using HotChocolate.Language;
 using Linq2GraphQL.TestServer.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,9 +12,13 @@ builder.Services
     .AddTestServerTypes()
     .AddType<Pig>()
     .AddType<Spider>()
+    .AddType<UploadType>()
     .AddInMemorySubscriptions()
     .AddFiltering()
-    .AddSorting();
+    .AddSorting()
+    .UseAutomaticPersistedOperationPipeline()
+    .AddSha256DocumentHashProvider(HashFormat.Hex)
+    .AddInMemoryOperationDocumentStorage();
 
 builder.Services.AddMemoryCache();
 

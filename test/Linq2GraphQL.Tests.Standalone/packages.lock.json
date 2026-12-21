@@ -883,6 +883,7 @@
         "dependencies": {
           "HotChocolate.AspNetCore": "[16.6.4, )",
           "HotChocolate.Data": "[16.6.4, )",
+          "HotChocolate.PersistedOperations.InMemory": "[16.6.4, )",
           "HotChocolate.Types.Analyzers": "[16.6.4, )",
           "Linq2GraphQL.TestServer.Shared": "[1.0.0, )"
         }
@@ -929,6 +930,17 @@
           "HotChocolate.Execution.Projections": "16.6.4",
           "HotChocolate.Types": "16.6.4",
           "HotChocolate.Types.CursorPagination.Extensions": "16.6.4"
+        }
+      },
+      "HotChocolate.PersistedOperations.InMemory": {
+        "type": "CentralTransitive",
+        "requested": "[16.6.4, )",
+        "resolved": "16.6.4",
+        "contentHash": "kS+k4XGj16YO0fsZEHBNC6DVx+rhp+HSP00owepmPGiWq98GcxBlwbHHz57Ahhll9O8I+pxandtG2eYwnxZzRg==",
+        "dependencies": {
+          "HotChocolate": "16.6.4",
+          "HotChocolate.PersistedOperations.Abstractions": "16.6.4",
+          "Microsoft.Extensions.Caching.Memory": "10.0.0"
         }
       },
       "HotChocolate.Types.Analyzers": {

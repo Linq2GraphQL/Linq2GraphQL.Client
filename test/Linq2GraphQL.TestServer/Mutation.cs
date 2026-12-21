@@ -27,4 +27,41 @@ public class Mutation
 
         return customer;
     }
+
+    public Task<UploadedFile> UploadFile(IFile file, CancellationToken cancellationToken)
+    {
+        return UploadedFile.ReadAsync(file, cancellationToken);
+    }
+
+    public async Task<List<UploadedFile>> UploadFiles(List<IFile> files, CancellationToken cancellationToken)
+    {
+        var result = new List<UploadedFile>();
+        foreach (var file in files)
+        {
+            result.Add(await UploadedFile.ReadAsync(file, cancellationToken));
+        }
+
+        return result;
+    }
+
+    public async Task<List<UploadedFile>> UploadAttachments(AttachmentsInput input,
+        CancellationToken cancellationToken)
+    {
+        return await UploadFiles(input.Files, cancellationToken);
+    }
+
+    public string DescribePet(PetInput pet)
+    {
+        if (pet.Cat != null)
+        {
+            return $"Cat {pet.Cat.Name} with {pet.Cat.Lives} lives";
+        }
+
+        if (pet.Dog != null)
+        {
+            return $"Dog {pet.Dog.Name}, good boy: {pet.Dog.GoodBoy}";
+        }
+
+        return $"Fish {pet.Fish}";
+    }
 }

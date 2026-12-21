@@ -21,6 +21,12 @@ public abstract class GraphBatchItem : IGraphBatchSlot
 
     internal abstract OperationType OperationType { get; }
 
+    /// <summary>The GraphQL name of the item's root field.</summary>
+    internal abstract string RootField { get; }
+
+    /// <summary>The name set on the query with <c>WithOperationName</c>, or null.</summary>
+    internal abstract string OperationName { get; }
+
     internal abstract Task InitializeAsync(CancellationToken cancellationToken);
 
     internal abstract string GetSelectionText();
@@ -51,6 +57,10 @@ internal sealed class QueryBatchItem<T, TResult>(GraphQueryExecute<T, TResult> q
     internal override GraphClient Client => query.Client;
 
     internal override OperationType OperationType => query.OperationType;
+
+    internal override string RootField => query.QueryNode.Name;
+
+    internal override string OperationName => query.OperationName;
 
     internal override Task InitializeAsync(CancellationToken cancellationToken)
     {

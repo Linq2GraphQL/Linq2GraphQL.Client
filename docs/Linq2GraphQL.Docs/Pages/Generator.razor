@@ -156,9 +156,25 @@
         <code>ushort</code>, <code>int</code>, <code>uint</code>, <code>long</code>, <code>ulong</code>,
         <code>float</code>, <code>double</code>, <code>decimal</code>, <code>string</code>, <code>Guid</code>,
         <code>Uri</code>, <code>DateTime</code>, <code>DateTimeOffset</code>, <code>DateOnly</code>,
-        <code>TimeOnly</code> or <code>TimeSpan</code>. Write it as the C# keyword (<code>long</code>), the type
+        <code>TimeOnly</code>, <code>TimeSpan</code> or <code>GraphFile</code>. Write it as the C# keyword (<code>long</code>), the type
         name (<code>Int64</code>) or the full name (<code>System.Int64</code>). Anything else fails the run,
         rather than generating a client that does not compile.
+    </p>
+</section>
+
+<section class="doc-section">
+    <h2 id="one-of">@@oneOf input objects</h2>
+    <p>
+        An input object marked <code>@@oneOf</code> takes exactly one of its fields, and that field is not null.
+        The generator gives its class one factory method per field, and setters that throw
+        <code>InvalidOperationException</code> when a second field is set or a field is set to null, so a mistake
+        shows up in your code rather than as a server error. Sending one with no field set throws too.
+    </p>
+    <CodeBlock Code="@OneOfCSharp"/>
+    <p>
+        The generator asks for <code>isOneOf</code> in its introspection query. A server that predates the field
+        rejects that query; the generator then asks again without it and generates every input object as an
+        ordinary one.
     </p>
 </section>
 
@@ -284,5 +300,12 @@
             "Json": null
           }
         }
+        """;
+
+    private const string OneOfCSharp = """
+        // input PetInput @oneOf { cat: CatInput, dog: DogInput }
+        var pet = PetInput.FromCat(new CatInput { Name = "Misse" });
+
+        pet.Dog = new DogInput { Name = "Fido" }; // throws: cat is already set
         """;
 }

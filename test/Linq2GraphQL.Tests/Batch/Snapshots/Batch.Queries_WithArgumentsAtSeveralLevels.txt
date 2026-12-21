@@ -1,4 +1,4 @@
-query($b0_name_1_1: String $b2_first_1_1: Int $b2_name_3_1: String! $b2_first_3_1: Int! $b2_addressType_3_2: AddressType! $b3_name_3_1: String! $b3_first_3_1: Int! $b3_name_3_2: String! $b3_first_3_2: Int! ){ 
+query BatchHelloHelloOrdersOrders($b0_name_1_1: String $b2_first_1_1: Int $b2_name_3_1: String! $b2_first_3_1: Int! $b2_addressType_3_2: AddressType! $b3_name_3_1: String! $b3_first_3_1: Int! $b3_name_3_2: String! $b3_first_3_2: Int! ){ 
 b0:hello(name:$b0_name_1_1 )
 b1:hello
 b2:orders(first:$b2_first_1_1 )

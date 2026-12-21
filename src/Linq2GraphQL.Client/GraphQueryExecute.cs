@@ -8,6 +8,13 @@ public class GraphCursorQueryExecute<T, TResult> : GraphQueryExecute<T, TResult>
     public GraphCursorQueryExecute(GraphClient client, OperationType operationType, QueryNode queryNode,
         Expression<Func<T, TResult>> selector) : base(client, operationType, queryNode, selector) { }
 
+    /// <inheritdoc cref="GraphQueryExecute{T,TResult}.WithOperationName"/>
+    public new GraphCursorQueryExecute<T, TResult> WithOperationName(string name)
+    {
+        SetOperationName(name);
+        return this;
+    }
+
     public GraphCursorPager<T, TResult> AsPager()
     {
         return new GraphCursorPager<T, TResult>(this);
@@ -21,10 +28,22 @@ public class GraphQueryExecute<T, TResult> : GraphBaseExecute<T, TResult>
 
     public T BaseResult { get; set; }
 
+    /// <summary>
+    /// Sends this operation with <paramref name="name"/> as its name, in place of the one the client gives it
+    /// (see <see cref="GraphClientOptions.OperationNames"/>). Server logs and tracing tools group requests by it.
+    /// In a merged batch the batch's name is used.
+    /// </summary>
+    /// <exception cref="ArgumentException">The name does not match <c>[_A-Za-z][_0-9A-Za-z]*</c>.</exception>
+    public GraphQueryExecute<T, TResult> WithOperationName(string name)
+    {
+        SetOperationName(name);
+        return this;
+    }
+
     public async Task<T> ExecuteBaseAsync(CancellationToken cancellationToken = default)
     {
         var result = await queryExecutor.ExecuteRequestAsync(QueryNode.Name, await GetRequestAsync(cancellationToken),
-            cancellationToken);
+            cancellationToken, operationType);
         LastResponseLength = result.ResponseLength;
         BaseResult = result.Data;
         return BaseResult;
@@ -38,7 +57,7 @@ public class GraphQueryExecute<T, TResult> : GraphBaseExecute<T, TResult>
     internal async Task<GraphResult<T>> ExecuteBaseWithResultAsync(GraphQLRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await queryExecutor.ExecuteRawAsync(QueryNode.Name, request, cancellationToken);
+        var result = await queryExecutor.ExecuteRawAsync(QueryNode.Name, request, cancellationToken, operationType);
         LastResponseLength = result.ResponseLength;
         BaseResult = result.Data;
         return result;

@@ -76,6 +76,16 @@ The lambda is used twice: the fields it reads decide what is requested, and then
 
 More: https://linq2graphql.com/selecting-fields, https://linq2graphql.com/error-handling, https://linq2graphql.com/paging.
 
+## Requests
+
+- Operations are named after their root field (`query Orders(...)`, sent as `operationName` too). `.WithOperationName("Name")` after `Select` names one operation; `GraphClientOptions.OperationNames = OperationNaming.None` sends them unnamed.
+- `GraphClientOptions.PersistedQueries = PersistedQueryMode.Automatic` sends the SHA-256 hash of the query first and the text only when the server asks for it (Apollo automatic persisted queries).
+- `GraphClientOptions.QueryHttpMethod = GraphHttpMethod.Get` sends queries as GET so HTTP caches can keep them; `GetForPersistedQueries` uses GET only for the hash.
+- The `Upload` scalar is generated as `GraphFile` (`GraphFile.FromStream`, `FromBytes`, `FromPath`); a request with one is sent as a multipart request.
+- Inputs marked `@oneOf` get a factory per field (`PetInput.FromCat(...)`) and throw when a second field is set.
+
+More: https://linq2graphql.com/requests, https://linq2graphql.com/uploads.
+
 ## Subscriptions
 
 `client.Subscription` works like a query and needs the `Linq2GraphQL.Client.Subscriptions` package. See https://linq2graphql.com/subscriptions.

@@ -1,0 +1,95 @@
+@page "/uploads"
+
+<PageTitle>File uploads - Linq2GraphQL</PageTitle>
+
+<h1 class="page-heading">File uploads</h1>
+<p class="lead text-secondary">
+    The generator maps the <code>Upload</code> scalar to <code>GraphFile</code>. A request whose variables hold a
+    <code>GraphFile</code> is sent as a multipart request under the
+    <a href="https://github.com/jaydenseric/graphql-multipart-request-spec">GraphQL multipart request spec</a>,
+    which Hot Chocolate, Apollo Server (with graphql-upload) and graphql-java implement.
+</p>
+
+<section class="doc-section">
+    <h2 id="upload">Upload a file</h2>
+    <CodeBlock Code="@UploadCSharp"/>
+    <ul>
+        <li>
+            <code>GraphFile.FromStream</code> reads from the stream's current position. The caller owns the stream:
+            the client reads it once and does not dispose it.
+        </li>
+        <li><code>GraphFile.FromBytes</code> sends a byte array.</li>
+        <li>
+            <code>GraphFile.FromPath</code> opens the file when the request is sent and closes it after; the file
+            name sent is the path's.
+        </li>
+        <li>
+            The content type defaults to <code>application/octet-stream</code>.
+        </li>
+    </ul>
+</section>
+
+<section class="doc-section">
+    <h2 id="anywhere">Files anywhere in the variables</h2>
+    <p>
+        A <code>GraphFile</code> can be an argument, a field of an input object or an item of a list. Each file
+        is sent once in its own part, even if it is used at several places, and the request's <code>map</code>
+        says where each one goes:
+    </p>
+    <CodeBlock Code="@InputCSharp"/>
+</section>
+
+<section class="doc-section">
+    <h2 id="rules">How uploads are sent</h2>
+    <ul>
+        <li>
+            Always as POST, with the <code>GraphQL-preflight: 1</code> header, which Hot Chocolate requires of
+            multipart requests to protect against cross-site request forgery.
+        </li>
+        <li>
+            Always with the full query text: a stream can't be read a second time for the retry of a persisted
+            query.
+        </li>
+        <li>A batch of mutations with files becomes one multipart request.</li>
+        <li>A subscription can't upload files; starting one with a <code>GraphFile</code> variable throws.</li>
+        <li>
+            A schema that names its upload scalar differently can map it with
+            <code>"scalarMappings": { "File": "GraphFile" }</code> in the
+            <a href="generator#mapping-scalars">generator's configuration file</a>.
+        </li>
+    </ul>
+    <p>Hot Chocolate needs the <code>Upload</code> type registered:</p>
+    <CodeBlock Code="@HotChocolateCSharp"/>
+</section>
+
+@code {
+    private const string UploadCSharp = """
+        await using var stream = File.OpenRead("avatar.png");
+
+        var result = await client.Mutation
+            .UploadAvatar(userId: 42, file: GraphFile.FromStream(stream, "avatar.png", "image/png"))
+            .Select(r => new { r.Url, r.Size })
+            .ExecuteAsync();
+        """;
+
+    private const string InputCSharp = """
+        var input = new AttachmentsInput
+        {
+            Title = "Quarterly report",
+            Files =
+            [
+                GraphFile.FromPath("report.pdf", "application/pdf"),
+                GraphFile.FromBytes(chartPng, "chart.png", "image/png")
+            ]
+        };
+
+        var uploaded = await client.Mutation.UploadAttachments(input).Select().ExecuteAsync();
+        """;
+
+    private const string HotChocolateCSharp = """
+        builder.Services
+            .AddGraphQLServer()
+            .AddMutationType<Mutation>()
+            .AddType<UploadType>();
+        """;
+}

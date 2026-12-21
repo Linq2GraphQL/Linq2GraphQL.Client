@@ -4,6 +4,15 @@
 
 public static class General
 {
+    /// <summary>
+    /// The introspection query without <c>isOneOf</c>, for servers that predate the field and reject a query
+    /// that asks for it.
+    /// </summary>
+    public static string WithoutOneOf(string introspectionQuery)
+    {
+        return introspectionQuery.Replace("      isOneOf\n", "").Replace("      isOneOf\r\n", "");
+    }
+
     public const string IntrospectionQuery = @"fragment OfTypeFields on __Type {
   name
   kind
@@ -40,6 +49,7 @@ query Into {
   __schema {
     types {
      ...BaseType
+      isOneOf
 
       interfaces {
         name
@@ -126,6 +136,7 @@ query Into {
   __schema {
     types {
      ...BaseType
+      isOneOf
 
       interfaces {
         name

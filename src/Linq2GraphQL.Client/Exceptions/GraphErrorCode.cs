@@ -37,6 +37,7 @@ internal static class GraphErrorCodeClassifier
         { "HC0008", GraphErrorCode.BadRequest },
         { "HC0012", GraphErrorCode.NotFound },
         { "HC0001", GraphErrorCode.InternalServerError },
+        { "HC0020", GraphErrorCode.PersistedQueryNotFound },
         // Common patterns
         { "RATE_LIMITED", GraphErrorCode.RateLimited },
         { "RATE_LIMIT_EXCEEDED", GraphErrorCode.RateLimited },

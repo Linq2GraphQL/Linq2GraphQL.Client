@@ -1,4 +1,4 @@
-query($first_1_1: Int $addressType_3_1: AddressType! ){ 
+query Orders($first_1_1: Int $addressType_3_1: AddressType! ){ 
 orders(first:$first_1_1 )
 {
 nodes

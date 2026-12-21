@@ -33,6 +33,16 @@
           "HotChocolate.Types.CursorPagination.Extensions": "16.6.4"
         }
       },
+      "HotChocolate.PersistedOperations.InMemory": {
+        "type": "Direct",
+        "requested": "[16.6.4, )",
+        "resolved": "16.6.4",
+        "contentHash": "kS+k4XGj16YO0fsZEHBNC6DVx+rhp+HSP00owepmPGiWq98GcxBlwbHHz57Ahhll9O8I+pxandtG2eYwnxZzRg==",
+        "dependencies": {
+          "HotChocolate": "16.6.4",
+          "HotChocolate.PersistedOperations.Abstractions": "16.6.4"
+        }
+      },
       "HotChocolate.Types.Analyzers": {
         "type": "Direct",
         "requested": "[16.6.4, )",

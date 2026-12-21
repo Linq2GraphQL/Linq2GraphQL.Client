@@ -10,9 +10,25 @@ namespace <#= namespaceName #>;
 <# if (classType.HasDescriptionAttribute) { #>
 <#= classType.DescriptionAttribute #>
 <# } #>
+<# if (classType.IsOneOf) { #>
+[GraphQLOneOf]
+<# } #>
 [JsonConverter(typeof(GraphInputConverter<<#= classType.CSharpName #>>))]
 public partial class <#= classType.CSharpName #> : GraphInputBase
 {
+<# if (classType.IsOneOf) {
+    foreach (var field in classType.AllFields)
+    {
+#>
+	/// <summary>A <#= classType.CSharpName #> with <#= field.CSharpName #> set: a @oneOf input has exactly one field set.</summary>
+<# if (field.IsDeprecated) { #>
+    [Obsolete("<#= field.SafeDeprecationReason #>")]
+<# } #>
+	public static <#= classType.CSharpName #> From<#= field.CSharpName #>(<#= field.CoreType.CSharpTypeDefinitionNeverNull #> value) => new() { <#= field.CSharpName #> = value };
+
+<#
+    }
+} #>
 <#
     foreach (var field in classType.AllFields)
     {
@@ -29,7 +45,7 @@ public partial class <#= classType.CSharpName #> : GraphInputBase
 	public <#= GetPropertyDefinition(field) #> <#= field.CSharpName #> 
 	{
 		get => GetValue<<#= coreType.CSharpTypeDefinition #>>("<#= field.Name #>");
-    	set => SetValue("<#= field.Name #>", value);
+    	set => <#= classType.IsOneOf ? "SetOneOfValue" : "SetValue" #>("<#= field.Name #>", value);
 	}
 
 <#

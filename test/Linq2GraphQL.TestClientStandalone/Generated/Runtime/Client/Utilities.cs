@@ -36,20 +36,27 @@ public static class Utilities
     ///     The GraphQL document for one operation: its keyword, the declarations of <paramref name="arguments"/>
     ///     and <paramref name="selections"/>, the root fields as rendered by <see cref="QueryNode"/>.
     /// </summary>
-    internal static string GetOperationText(OperationType operationType, IReadOnlyList<ArgumentValue> arguments,
-        string selections)
+    internal static string GetOperationText(OperationType operationType, string operationName,
+        IReadOnlyList<ArgumentValue> arguments, string selections)
     {
-        return GetOperationText(operationType,
+        return GetOperationText(operationType, operationName,
             arguments.Select(argument => (argument.VariableName, argument.GraphType)).ToList(), selections);
     }
 
     /// <param name="operationType">Gives the operation keyword.</param>
+    /// <param name="operationName">The operation's name, or null for an anonymous operation.</param>
     /// <param name="variables">The declared variables: their names as the selections use them, and their GraphQL types.</param>
     /// <param name="selections">The root fields, already rendered.</param>
-    internal static string GetOperationText(OperationType operationType,
+    internal static string GetOperationText(OperationType operationType, string operationName,
         IReadOnlyList<(string Name, string GraphType)> variables, string selections)
     {
-        return operationType.ToString().ToLower() + GetVariableDeclarations(variables) + "{ " + Environment.NewLine +
+        var keyword = operationType.ToString().ToLower();
+        if (operationName != null)
+        {
+            keyword += " " + operationName;
+        }
+
+        return keyword + GetVariableDeclarations(variables) + "{ " + Environment.NewLine +
                selections + Environment.NewLine + "}";
     }
 

@@ -1,4 +1,4 @@
-query($name_1_1: String ){ 
+query Hello($name_1_1: String ){ 
 hello(name:$name_1_1 )
 
 }
