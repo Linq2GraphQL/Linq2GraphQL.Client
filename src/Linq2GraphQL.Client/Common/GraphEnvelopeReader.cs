@@ -50,7 +50,7 @@ internal static class GraphEnvelopeReader
             var result = ReadCore<T>(utf8, name, options, out var isEnvelope);
             return isEnvelope ? result : null;
         }
-        catch (JsonException)
+        catch (JsonException exception) when (exception is not GraphDataReadException)
         {
             return null;
         }
@@ -188,7 +188,7 @@ internal static class GraphEnvelopeReader
                 }
                 else
                 {
-                    result = JsonSerializer.Deserialize<TData>(ref reader, options);
+                    result = DeserializeField<TData>(ref reader, name, options);
                 }
             }
             else
@@ -199,6 +199,24 @@ internal static class GraphEnvelopeReader
         }
 
         return result;
+    }
+
+    /// <summary>
+    ///     Deserializes the value of the root field <paramref name="name" />. A value that does not fit
+    ///     <typeparamref name="TData" /> throws a <see cref="JsonException" /> that names the field, the type and
+    ///     the path of the value in the response.
+    /// </summary>
+    internal static TData DeserializeField<TData>(ref Utf8JsonReader reader, string name,
+        JsonSerializerOptions options)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<TData>(ref reader, options);
+        }
+        catch (JsonException exception) when (exception is not GraphDataReadException)
+        {
+            throw GraphDataReadException.Create(exception, name, typeof(TData));
+        }
     }
 
     private interface IDataSink
@@ -285,3 +303,34 @@ internal sealed record BatchEnvelope(
     bool HasData,
     List<GraphQueryError> Errors,
     Dictionary<string, object> Extensions);
+
+/// <summary>
+///     A value in the response's <c>data</c> that does not fit the type it is read as. Its message names the field,
+///     the type and the path of the value, so the parsers that tell a GraphQL response from another body let it
+///     through instead of reading it as "not a GraphQL response".
+/// </summary>
+internal sealed class GraphDataReadException : JsonException
+{
+    private GraphDataReadException(string message, string path, Exception inner)
+        : base(message, path, null, null, inner)
+    {
+    }
+
+    internal static GraphDataReadException Create(JsonException inner, string field, Type type)
+    {
+        // System.Text.Json reports paths from the value it read; the response's path starts at data.{field}.
+        var relative = inner.Path is { Length: > 1 } innerPath && innerPath[0] == '$' ? innerPath[1..] : "";
+        var path = field == null ? "$.data" + relative : $"$.data.{field}{relative}";
+
+        // Its own messages end in " Path: ... | LineNumber: ...", which the message below replaces.
+        var reason = inner.Message;
+        var pathStart = reason.IndexOf(" Path: ", StringComparison.Ordinal);
+        if (pathStart > 0)
+        {
+            reason = reason[..pathStart];
+        }
+
+        return new GraphDataReadException(
+            $"Could not read the response at {path} as {GraphErrorMessages.TypeName(type)}: {reason}", path, inner);
+    }
+}

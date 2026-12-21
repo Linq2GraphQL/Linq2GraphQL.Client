@@ -132,7 +132,8 @@ public class JsonStringEnumMemberConverter : JsonConverterFactory
                     return (ushort)value;
             }
 
-            throw new NotSupportedException();
+            throw new NotSupportedException(
+                $"Enum {s_enumType.Name} has underlying type {s_enumTypeCode}, which is not supported.");
         }
 
         public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -178,7 +179,7 @@ public class JsonStringEnumMemberConverter : JsonConverterFactory
 
                             if (!matched)
                             {
-                                throw new NotSupportedException();
+                                throw UnknownValue(flagValue);
                             }
                         }
                     }
@@ -200,12 +201,13 @@ public class JsonStringEnumMemberConverter : JsonConverterFactory
                     return value.EnumValue;
                 }
 
-                throw new NotSupportedException();
+                throw UnknownValue(enumString);
             }
 
             if (token != JsonTokenType.Number || !_allowIntegerValues)
             {
-                throw new NotSupportedException();
+                throw new JsonException(
+                    $"Expected a string for enum {s_enumType.Name}, but the JSON has a {Describe(token)}.");
             }
 
             switch (s_enumTypeCode)
@@ -271,7 +273,32 @@ public class JsonStringEnumMemberConverter : JsonConverterFactory
                     break;
             }
 
-            throw new NotSupportedException();
+            throw new JsonException($"The number {Encoding.UTF8.GetString(reader.ValueSpan)} does not fit enum "
+                                    + $"{s_enumType.Name}.");
+        }
+
+        /// <summary>
+        ///     A value the enum does not have. The usual cause is a server whose schema gained a value after the
+        ///     client was generated.
+        /// </summary>
+        private JsonException UnknownValue(string value)
+        {
+            var known = string.Join(", ", _transformedToRaw.Keys.Where(key => key.Length > 0));
+            return new JsonException($"'{value}' is not a value of enum {s_enumType.Name} (it has {known}). If the "
+                                     + "server's schema has changed, regenerate the client.");
+        }
+
+        private static string Describe(JsonTokenType token)
+        {
+            return token switch
+            {
+                JsonTokenType.Number => "number",
+                JsonTokenType.True or JsonTokenType.False => "boolean",
+                JsonTokenType.StartObject => "object",
+                JsonTokenType.StartArray => "array",
+                JsonTokenType.Null => "null",
+                _ => token.ToString()
+            };
         }
 
         public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
@@ -315,7 +342,8 @@ public class JsonStringEnumMemberConverter : JsonConverterFactory
 
             if (!_allowIntegerValues)
             {
-                throw new NotSupportedException();
+                throw new JsonException(
+                    $"{value} is not a value of enum {s_enumType.Name}, so it has no GraphQL name to send.");
             }
 
             switch (s_enumTypeCode)
@@ -345,7 +373,8 @@ public class JsonStringEnumMemberConverter : JsonConverterFactory
                     writer.WriteNumberValue((sbyte)rawValue);
                     break;
                 default:
-                    throw new NotSupportedException();
+                    throw new NotSupportedException(
+                        $"Enum {s_enumType.Name} has underlying type {s_enumTypeCode}, which cannot be written.");
             }
         }
 

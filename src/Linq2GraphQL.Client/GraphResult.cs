@@ -8,6 +8,9 @@ public class GraphResult<T>
 
     internal long ResponseLength { get; init; }
 
+    /// <summary>The request this is the result of, so <see cref="EnsureNoErrors" /> can name the query.</summary>
+    internal GraphQLRequest Request { get; set; }
+
     public bool HasErrors => Errors is { Count: > 0 };
     public bool HasData => Data is not null;
 
@@ -15,7 +18,7 @@ public class GraphResult<T>
     {
         if (HasErrors)
         {
-            throw new GraphQueryExecutionException(Errors, string.Empty, null);
+            throw new GraphQueryExecutionException(Errors, Request?.Query, Request?.Variables);
         }
     }
 }

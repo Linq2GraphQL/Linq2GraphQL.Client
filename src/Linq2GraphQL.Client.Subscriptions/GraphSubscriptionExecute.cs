@@ -59,7 +59,8 @@ public class GraphSubscriptionExecute<T, TResult> : GraphBaseExecute<T, TResult>
 
         if (string.IsNullOrWhiteSpace(client.SubscriptionUrl))
         {
-            throw new Exception("Subscription url is not set");
+            throw new InvalidOperationException(
+                "The client has no subscription URL: set the HttpClient's BaseAddress to the GraphQL endpoint.");
         }
 
         var options = client.ClientOptions;
@@ -249,7 +250,8 @@ public class GraphSubscriptionExecute<T, TResult> : GraphBaseExecute<T, TResult>
                                 {
                                     Data = ConvertResult(full.Data),
                                     Errors = full.Errors,
-                                    Extensions = full.Extensions
+                                    Extensions = full.Extensions,
+                                    Request = request
                                 });
                             }
                             catch (Exception exception)

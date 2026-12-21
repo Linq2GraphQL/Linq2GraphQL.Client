@@ -133,17 +133,23 @@ public class SSEClient : IDisposable
             if (!sentResponse.IsSuccessStatusCode)
             {
                 var content = await sentResponse.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+                var requestUri = sentResponse.RequestMessage?.RequestUri;
                 throw new GraphQueryRequestException(
-                    $"SSE connection failed with status {sentResponse.StatusCode}: {content}",
-                    payload.Query, payload.Variables);
+                    "The subscription could not connect. " + GraphErrorMessages.ForResponse(sentResponse.StatusCode,
+                        content, sentResponse.Content.Headers.ContentType?.MediaType, requestUri),
+                    payload.Query, payload.Variables, sentResponse.StatusCode,
+                    GraphErrorMessages.Truncate(content, GraphErrorMessages.MaxResponseBodyLength), requestUri);
             }
 
             if (!string.Equals(sentResponse.Content.Headers.ContentType?.MediaType, "text/event-stream",
                     StringComparison.OrdinalIgnoreCase))
             {
                 throw new GraphQueryRequestException(
-                    $"SSE connection returned unsupported content type '{sentResponse.Content.Headers.ContentType}'.",
-                    payload.Query, payload.Variables);
+                    $"The server answered the subscription with content type '{sentResponse.Content.Headers.ContentType}', "
+                    + "not text/event-stream: it may not support GraphQL over server-sent events. Try "
+                    + "SubscriptionProtocol.GraphQLWebSocket, or check the subscription address.",
+                    payload.Query, payload.Variables, sentResponse.StatusCode, null,
+                    sentResponse.RequestMessage?.RequestUri);
             }
 
             var rawStream = await sentResponse.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
@@ -206,8 +212,8 @@ public class SSEClient : IDisposable
         catch (Exception exception)
         {
             ReportFailure(exception is HttpRequestException or IOException or OperationCanceledException
-                ? new GraphQueryRequestException($"SSE connection failed: {exception.Message}",
-                    payload.Query, payload.Variables)
+                ? new GraphQueryRequestException($"The subscription's SSE connection failed: {exception.Message}",
+                    payload.Query, payload.Variables, exception)
                 : exception);
         }
         finally

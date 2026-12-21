@@ -50,27 +50,18 @@ public class QueryExecutor<T>
     {
         using var response = await GraphRequestSender.SendAsync(client, graphRequest, operationType,
             cancellationToken);
-        if (response.IsSuccessStatusCode)
-        {
-            return Common.GraphEnvelopeReader.Read<T>(response.Body, name, client.SerializerOptions);
-        }
-
-        return Common.GraphEnvelopeReader.TryReadRejected<T>(response.Body, name, client.SerializerOptions)
-               ?? throw RequestFailure(response, graphRequest);
+        var result = response.IsSuccessStatusCode
+            ? Common.GraphEnvelopeReader.Read<T>(response.Body, name, client.SerializerOptions)
+            : Common.GraphEnvelopeReader.TryReadRejected<T>(response.Body, name, client.SerializerOptions)
+              ?? throw RequestFailure(response, graphRequest);
+        result.Request = graphRequest;
+        return result;
     }
-
-    private const int MaxErrorMessageLength = 4096;
 
     private static GraphQueryRequestException RequestFailure(GraphHttpResponse response, GraphQLRequest graphRequest)
     {
-        var content = Encoding.UTF8.GetString(response.Body);
-        if (content.Length > MaxErrorMessageLength)
-        {
-            content = content[..MaxErrorMessageLength] + "...(truncated)";
-        }
-
-        return new GraphQueryRequestException($"Http error! Status code {response.StatusCode} Error: {content}",
-            graphRequest.Query, graphRequest.Variables);
+        return GraphErrorMessages.ForResponse(response.StatusCode, response.Body, response.ContentType,
+            response.RequestUri, graphRequest);
     }
 
     /// <summary>
@@ -84,13 +75,12 @@ public class QueryExecutor<T>
         // sent the way every request was before GET existed.
         using var response = await GraphRequestSender.SendAsync(client, graphRequest,
             OperationNameRules.IsPlainQuery(graphRequest.Query) ? OperationType.Query : null, cancellationToken);
-        if (response.IsSuccessStatusCode)
-        {
-            return Common.GraphEnvelopeReader.ReadDocument(response.Body, client.SerializerOptions, out _);
-        }
-
-        return Common.GraphEnvelopeReader.TryReadRejected<JsonElement>(response.Body, null, client.SerializerOptions)
-               ?? throw RequestFailure(response, graphRequest);
+        var result = response.IsSuccessStatusCode
+            ? Common.GraphEnvelopeReader.ReadDocument(response.Body, client.SerializerOptions, out _)
+            : Common.GraphEnvelopeReader.TryReadRejected<JsonElement>(response.Body, null, client.SerializerOptions)
+              ?? throw RequestFailure(response, graphRequest);
+        result.Request = graphRequest;
+        return result;
     }
 
     public T ProcessResponse(string con, string name, GraphQLRequest request)

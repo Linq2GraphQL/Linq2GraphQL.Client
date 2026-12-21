@@ -243,22 +243,29 @@ public class GraphClient
 
     private string GetSubscriptionUrl()
     {
-        var baseUrl = HttpClient?.BaseAddress.ToString();
-        if (string.IsNullOrWhiteSpace(baseUrl))
+        var baseAddress = HttpClient?.BaseAddress;
+        if (baseAddress == null)
         {
-            throw new ArgumentNullException("HttpClient BaseAddress must be set");
+            throw new ArgumentException(
+                HttpClient == null
+                    ? "The client needs an HttpClient whose BaseAddress is the GraphQL endpoint."
+                    : "The HttpClient has no BaseAddress. Set it to the GraphQL endpoint, such as "
+                      + "https://example.com/graphql/.",
+                "httpClient");
         }
 
         if (SubscriptionProtocol == SubscriptionProtocol.ServerSentEvents)
         {
-            return baseUrl;
+            return baseAddress.ToString();
         }
 
-        return HttpClient.BaseAddress.Scheme switch
+        return baseAddress.Scheme switch
         {
-            "http" => new UriBuilder(HttpClient.BaseAddress) { Scheme = "ws" }.Uri.ToString(),
-            "https" => new UriBuilder(HttpClient.BaseAddress) { Scheme = "wss" }.Uri.ToString(),
-            _ => throw new Exception($"BaseAddress Scheme {HttpClient.BaseAddress.Scheme} is unknown")
+            "http" => new UriBuilder(baseAddress) { Scheme = "ws" }.Uri.ToString(),
+            "https" => new UriBuilder(baseAddress) { Scheme = "wss" }.Uri.ToString(),
+            _ => throw new ArgumentException(
+                $"The HttpClient's BaseAddress {baseAddress} uses the scheme '{baseAddress.Scheme}'. A GraphQL "
+                + "endpoint is an http or https address.", "httpClient")
         };
     }
 
