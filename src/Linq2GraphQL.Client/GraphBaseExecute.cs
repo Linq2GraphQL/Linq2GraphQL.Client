@@ -206,7 +206,8 @@ public abstract class GraphBaseExecute<T, TResult>
         {
             Data = ConvertResult(result.Data),
             Errors = result.Errors,
-            Extensions = result.Extensions
+            Extensions = result.Extensions,
+            Request = result.Request
         };
     }
 }

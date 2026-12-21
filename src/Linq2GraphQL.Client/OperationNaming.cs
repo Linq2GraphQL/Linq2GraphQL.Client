@@ -96,7 +96,47 @@ internal static class OperationNameRules
             return false;
         }
 
-        var span = text.AsSpan();
+        var span = SkipIgnored(text.AsSpan());
+        var startsAsQuery = span.StartsWith("{") ||
+                            (span.StartsWith("query") && (span.Length == 5 || !IsNameCharacter(span[5])));
+        return startsAsQuery && !ContainsKeyword(text, "mutation") && !ContainsKeyword(text, "subscription");
+    }
+
+    /// <summary>
+    ///     The name of the first operation in GraphQL text (<c>query Customers(...)</c> gives <c>Customers</c>), or null
+    ///     when it is anonymous or the text does not start with an operation. For messages only: it does not parse.
+    /// </summary>
+    internal static string FromText(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        var span = SkipIgnored(text.AsSpan());
+        foreach (var keyword in (ReadOnlySpan<string>)["query", "mutation", "subscription"])
+        {
+            if (!span.StartsWith(keyword) || (span.Length > keyword.Length && IsNameCharacter(span[keyword.Length])))
+            {
+                continue;
+            }
+
+            span = SkipIgnored(span[keyword.Length..]);
+            var length = 0;
+            while (length < span.Length && IsNameCharacter(span[length]))
+            {
+                length++;
+            }
+
+            return length == 0 ? null : span[..length].ToString();
+        }
+
+        return null;
+    }
+
+    /// <summary>Skips white space and <c>#</c> comments.</summary>
+    private static ReadOnlySpan<char> SkipIgnored(ReadOnlySpan<char> span)
+    {
         while (true)
         {
             span = span.TrimStart();
@@ -107,12 +147,8 @@ internal static class OperationNameRules
                 continue;
             }
 
-            break;
+            return span;
         }
-
-        var startsAsQuery = span.StartsWith("{") ||
-                            (span.StartsWith("query") && (span.Length == 5 || !IsNameCharacter(span[5])));
-        return startsAsQuery && !ContainsKeyword(text, "mutation") && !ContainsKeyword(text, "subscription");
     }
 
     private static bool ContainsKeyword(string text, string keyword)

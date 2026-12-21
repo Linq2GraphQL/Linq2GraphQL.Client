@@ -86,7 +86,9 @@ internal sealed class QueryBatchItem<T, TResult>(GraphQueryExecute<T, TResult> q
     internal override void ReadData(ref Utf8JsonReader reader, JsonSerializerOptions options)
     {
         var start = reader.TokenStartIndex;
-        data = reader.TokenType == JsonTokenType.Null ? default : JsonSerializer.Deserialize<T>(ref reader, options);
+        data = reader.TokenType == JsonTokenType.Null
+            ? default
+            : Common.GraphEnvelopeReader.DeserializeField<T>(ref reader, Alias, options);
         query.LastResponseLength = reader.BytesConsumed - start;
     }
 

@@ -22,7 +22,6 @@ namespace Linq2GraphQL.TestClientStandalone.Runtime;
 
 internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptions options) : IGraphBatchBuilder<TClient>
 {
-    private const int MaxErrorMessageLength = 4096;
 
     private readonly List<Func<GraphBatchItem>> itemFactories = [];
     private readonly List<(int Order, GraphQueryExecutionException Exception)> executionErrors = [];
@@ -370,7 +369,7 @@ internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptio
         {
             envelope = GraphEnvelopeReader.ReadBatch(response.Body, slots, graphClient.SerializerOptions);
         }
-        catch (JsonException)
+        catch (JsonException exception) when (exception is not GraphDataReadException)
         {
         }
 
@@ -381,11 +380,8 @@ internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptio
             return envelope;
         }
 
-        var reason = response.IsSuccessStatusCode
-            ? $"The response is not a GraphQL response, it has neither data nor errors. Status code {response.StatusCode} Body: "
-            : $"Http error! Status code {response.StatusCode} Error: ";
-        var failure = new GraphQueryRequestException(reason + Truncate(Encoding.UTF8.GetString(response.Body)),
-            graphRequest.Query, graphRequest.Variables);
+        var failure = GraphErrorMessages.ForResponse(response.StatusCode, response.Body, response.ContentType,
+            response.RequestUri, graphRequest);
 
         if (response.StatusCode == HttpStatusCode.RequestEntityTooLarge)
         {
@@ -393,11 +389,6 @@ internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptio
         }
 
         throw failure;
-    }
-
-    private static string Truncate(string value)
-    {
-        return value.Length <= MaxErrorMessageLength ? value : value[..MaxErrorMessageLength] + "...(truncated)";
     }
 
     /// <summary>

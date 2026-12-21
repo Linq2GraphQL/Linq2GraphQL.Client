@@ -13,9 +13,19 @@ namespace Linq2GraphQL.Client;
 ///     A response body read into a pooled buffer, with the status it came with. Parse it before
 ///     <see cref="Dispose" />: the buffer goes back to the pool.
 /// </summary>
-internal sealed class GraphHttpResponse(HttpStatusCode statusCode, ResponseBuffer body) : IDisposable
+internal sealed class GraphHttpResponse(
+    HttpStatusCode statusCode,
+    ResponseBuffer body,
+    string contentType = null,
+    Uri requestUri = null) : IDisposable
 {
     public HttpStatusCode StatusCode { get; } = statusCode;
+
+    /// <summary>The media type of the body, such as <c>application/json</c>; null when the server sent none.</summary>
+    public string ContentType { get; } = contentType;
+
+    /// <summary>The address the request went to, after any redirects.</summary>
+    public Uri RequestUri { get; } = requestUri;
 
     public bool IsSuccessStatusCode => (int)StatusCode is >= 200 and <= 299;
 
@@ -300,7 +310,8 @@ internal static class GraphRequestSender
                 using var response = await client.HttpClient.SendAsync(request,
                     HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
                 var body = await ResponseBuffer.ReadAsync(response.Content, timeoutCts.Token);
-                return new GraphHttpResponse(response.StatusCode, body);
+                return new GraphHttpResponse(response.StatusCode, body, response.Content.Headers.ContentType?.MediaType,
+                    response.RequestMessage?.RequestUri ?? request.RequestUri);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {

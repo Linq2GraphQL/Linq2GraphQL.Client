@@ -112,6 +112,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Behaviour changes that callers may notice. None of them changes a public signature.
 
+- **Exception messages say what failed and where.** `GraphQueryExecutionException` names the
+  operation and gives each error's path and code (`Operation 'Customers' failed: Not allowed (path:
+  customers[0].orders, code: AUTH_NOT_AUTHORIZED)`), and lists up to five errors when there are
+  several, in place of `<first message> - Check Errors property for details`. It has new
+  `ErrorCode` and `OperationName` properties, and `GraphResult.EnsureNoErrors` now fills in
+  `GraphQLQuery` and `GraphQLVariables`. `GraphQueryError.ToString()` describes the error the same
+  way. `GraphQueryRequestException` names the server address and status
+  (`The GraphQL server at https://.../graphql/ answered 401 Unauthorized.`) with a hint for common
+  statuses. It says when the body is an HTML page and gives the page title, not the markup. New
+  `StatusCode`, `ResponseBody` (up to 64 KB) and `RequestUri` properties carry the response. Code
+  that parsed the old message text needs to change.
+- **A response value that does not fit its type names where it is.** The `JsonException` gives the
+  value's path in the response (`$.data.customers.status`, also in `Path`) and the type it was read
+  as. Before, it gave a path relative to the root field. An enum value the client does not know
+  (usually a server whose schema gained a value) now throws this `JsonException`, naming the value,
+  the values the enum has, and that the client may need regenerating. Before, it threw a
+  `NotSupportedException` without a message. In a batch, such a value is now thrown as this
+  `JsonException`; before, the batch reported the response as not being GraphQL.
+- **Clearer configuration errors.** A client whose `HttpClient` has no `BaseAddress` throws
+  `ArgumentException` saying so, not `NullReferenceException`. A base address that is not http or
+  https throws `ArgumentException`, not `Exception`, and a subscription without a URL throws
+  `InvalidOperationException`. An SSE subscription that fails to connect keeps the original error
+  as `InnerException`.
+
 - **Every request carries an operation name.** The query text and the request body change on
   the wire (`query Hello{ ... }` instead of `query{ ... }`, plus `operationName`). Servers
   ignore the name unless they use it, but one that only accepts documents it already knows by
