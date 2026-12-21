@@ -140,6 +140,18 @@
                 <td><code>SchemaCacheKey</code></td>
                 <td>Keeps the safe mode schema of this client apart from other clients on the same address that see a different schema, for example because they use other credentials.</td>
             </tr>
+            <tr>
+                <td><code>OperationNames</code>, <code>OperationNameProvider</code></td>
+                <td>How operations are named. By default each is named after its root field; <code>OperationNaming.None</code> sends them unnamed. See <a href="requests#operation-names">Requests</a>.</td>
+            </tr>
+            <tr>
+                <td><code>PersistedQueries</code></td>
+                <td>Send the hash of a query instead of its text (automatic persisted queries). Off by default. See <a href="requests#persisted-queries">Requests</a>.</td>
+            </tr>
+            <tr>
+                <td><code>QueryHttpMethod</code>, <code>MaxGetUrlLength</code></td>
+                <td>Send queries as GET, so HTTP caches can keep the responses. POST by default. See <a href="requests#get">Requests</a>.</td>
+            </tr>
             </tbody>
         </table>
     </div>
