@@ -25,7 +25,7 @@
             <tr>
                 <td>The HTTP request fails</td>
                 <td><code>GraphQueryRequestException</code></td>
-                <td>A non-success status code, from both <code>ExecuteAsync</code> and <code>ExecuteWithResultAsync</code>.</td>
+                <td>A non-success status code without a GraphQL body, from both <code>ExecuteAsync</code> and <code>ExecuteWithResultAsync</code>.</td>
             </tr>
             <tr>
                 <td>The request times out</td>
@@ -126,12 +126,19 @@
 <section class="doc-section">
     <h2 id="request-failures">Request failures</h2>
     <p>
-        When the server answers with a non-success status code, the client throws
-        <code>GraphQueryRequestException</code>. Its message holds the status code and the start of the response
-        body (up to 4096 characters), and like the execution exception it carries <code>GraphQLQuery</code> and
-        <code>GraphQLVariables</code>:
+        When the server answers with a non-success status code and a body that isn't a GraphQL response, the
+        client throws <code>GraphQueryRequestException</code>. Its message holds the status code and the start of
+        the response body (up to 4096 characters), and like the execution exception it carries
+        <code>GraphQLQuery</code> and <code>GraphQLVariables</code>:
     </p>
     <CodeBlock Code="@RequestCSharp"/>
+    <p>
+        A non-success answer whose body is a GraphQL response is read as one instead: its errors are thrown as
+        <code>GraphQueryExecutionException</code> by <code>ExecuteAsync</code>, and returned by
+        <code>ExecuteWithResultAsync</code>. Servers that follow the GraphQL-over-HTTP spec answer that way when they
+        reject a request, for example one with an unknown field, with a 4xx status; the client asks for that with its
+        <code>Accept</code> header (see <a href="requests#accept">Requests</a>).
+    </p>
     <p>
         Retries and circuit breaking belong in the <code>HttpClient</code> pipeline, for example with
         <code>AddStandardResilienceHandler()</code> on the builder <code>WithHttpClient</code> returns. Be careful
