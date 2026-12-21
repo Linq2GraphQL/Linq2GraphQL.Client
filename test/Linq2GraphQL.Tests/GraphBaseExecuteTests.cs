@@ -280,9 +280,9 @@ public class GraphBaseExecuteTests
 
         var json = await exec.GetRequestAsJsonAsync();
 
-        // Root field without arguments: no variable declarations, empty variables object.
+        // Root field without arguments: named after it, no variable declarations, empty variables object.
         var nl = Environment.NewLine;
-        var expected = $"query{{ {nl}hello{nl}{{{nl}}}{nl}{nl}}}{nl}{nl}{{}}";
+        var expected = $"query Hello{{ {nl}hello{nl}{{{nl}}}{nl}{nl}}}{nl}{nl}{{}}";
         Assert.Equal(expected, json);
     }
 

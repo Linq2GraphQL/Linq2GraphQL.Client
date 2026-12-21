@@ -20,6 +20,8 @@ public abstract class GraphBaseExecute<T, TResult>
     private readonly SemaphoreSlim _lock = new(1, 1);
     private volatile bool intialized;
     private GraphQLSchema schema;
+    private string operationName;
+    private bool? persistedQuery;
 
     public GraphBaseExecute(GraphClient client, OperationType operationType, QueryNode queryNode,
         Expression<Func<T, TResult>> selector)
@@ -69,6 +71,24 @@ public abstract class GraphBaseExecute<T, TResult>
     internal GraphClient Client => client;
 
     internal OperationType OperationType => operationType;
+
+    /// <summary>The name set with <c>WithOperationName</c>, or null to let the client name the operation.</summary>
+    internal string OperationName => operationName;
+
+    /// <summary>Sets the name this operation is sent with, in place of the one the client would give it.</summary>
+    protected void SetOperationName(string name)
+    {
+        operationName = OperationNameRules.Validate(name, nameof(name));
+    }
+
+    /// <summary>The choice set with <c>WithPersistedQuery</c>, or null to follow the client's setting.</summary>
+    internal bool? PersistedQuery => persistedQuery;
+
+    /// <summary>Sends this operation as an automatic persisted query, or not, whatever the client's setting.</summary>
+    protected void SetPersistedQuery(bool use)
+    {
+        persistedQuery = use;
+    }
 
     /// <summary>The one-time setup a request needs, done for a batch that renders the query itself.</summary>
     internal Task InitializeAsync(CancellationToken cancellationToken)
@@ -149,10 +169,14 @@ public abstract class GraphBaseExecute<T, TResult>
     {
         var args = node.GetAllActiveArguments();
 
+        var name = client.GetOperationName(operationType, [node.Name], false, operationName);
+
         return new GraphQLRequest
         {
-            Query = Utilities.GetOperationText(operationType, args, node.GetQueryString()),
-            Variables = args.ToDictionary(x => x.VariableName, e => e.Value)
+            Query = Utilities.GetOperationText(operationType, name, args, node.GetQueryString()),
+            OperationName = name,
+            Variables = args.ToDictionary(x => x.VariableName, e => e.Value),
+            UsePersistedQuery = persistedQuery
         };
     }
 

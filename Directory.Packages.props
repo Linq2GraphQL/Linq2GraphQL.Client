@@ -15,6 +15,7 @@
     <PackageVersion Include="GraphQL-Parser" Version="9.5.1" />
     <PackageVersion Include="HotChocolate.AspNetCore" Version="16.6.4" />
     <PackageVersion Include="HotChocolate.Data" Version="16.6.4" />
+    <PackageVersion Include="HotChocolate.PersistedOperations.InMemory" Version="16.6.4" />
     <PackageVersion Include="HotChocolate.Types.Scalars" Version="16.6.4" />
     <PackageVersion Include="HotChocolate.Types.Analyzers" Version="16.6.4" />
     <!-- Only the compatibility baseline runner (test/Linq2GraphQL.Compat) uses the published packages. -->

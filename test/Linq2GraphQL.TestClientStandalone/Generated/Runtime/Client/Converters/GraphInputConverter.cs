@@ -26,8 +26,16 @@ public class GraphInputConverter<ToGraphInputBase> : JsonConverter<ToGraphInputB
         throw new NotImplementedException();
     }
 
+    private static readonly bool IsOneOf = typeof(ToGraphInputBase).IsDefined(typeof(GraphQLOneOfAttribute), false);
+
     public override void Write(Utf8JsonWriter writer, ToGraphInputBase value, JsonSerializerOptions options)
     {
+        if (IsOneOf && value.IsEmpty)
+        {
+            throw new InvalidOperationException(
+                $"{typeof(ToGraphInputBase).Name} is a @oneOf input with no field set. Set exactly one field.");
+        }
+
         JsonSerializer.Serialize(writer, value.GetValues(), options);
     }
 }

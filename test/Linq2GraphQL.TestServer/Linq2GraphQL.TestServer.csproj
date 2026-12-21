@@ -10,6 +10,7 @@
     <ItemGroup>
         <PackageReference Include="HotChocolate.AspNetCore"/>
         <PackageReference Include="HotChocolate.Data"/>
+        <PackageReference Include="HotChocolate.PersistedOperations.InMemory"/>
         <PackageReference Include="HotChocolate.Types.Analyzers"/>
     </ItemGroup>
 

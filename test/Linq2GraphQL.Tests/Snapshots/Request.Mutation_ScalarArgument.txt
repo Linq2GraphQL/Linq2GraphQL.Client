@@ -1,4 +1,4 @@
-mutation($name_1_1: String ){ 
+mutation SetName($name_1_1: String ){ 
 setName(name:$name_1_1 )
 
 }

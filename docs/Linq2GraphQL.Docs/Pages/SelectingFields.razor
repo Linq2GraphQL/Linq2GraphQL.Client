@@ -183,7 +183,7 @@
         """;
 
     private const string AnonymousGraphQL = """
-        query($first_1_1: Int) {
+        query AllFilms($first_1_1: Int) {
           allFilms(first: $first_1_1) {
             films {
               title
@@ -223,7 +223,7 @@
         """;
 
     private const string ClassGraphQL = """
-        query($first_1_1: Int, $first_3_3: Int) {
+        query AllFilms($first_1_1: Int, $first_3_3: Int) {
           allFilms(first: $first_1_1) {
             films {
               title
@@ -263,7 +263,7 @@
         """;
 
     private const string ScalarGraphQL = """
-        query($first_1_1: Int) {
+        query AllFilms($first_1_1: Int) {
           allFilms(first: $first_1_1) {
             films {
               title
@@ -289,7 +289,7 @@
         """;
 
     private const string RootGraphQL = """
-        query($first_1_1: Int) {
+        query AllFilms($first_1_1: Int) {
           allFilms(first: $first_1_1) {
             totalCount
             films {

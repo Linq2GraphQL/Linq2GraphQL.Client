@@ -26,6 +26,20 @@ public class GraphqlType : BaseType
 
     public List<Field> AllFields => Fields ?? InputFields ?? new();
 
+    /// <summary>
+    /// An input object marked <c>@oneOf</c>: exactly one of its fields is set, and that field is not null.
+    /// Introspection gives null for types other than input objects.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsOneOf { get; set; }
+
+    [JsonPropertyName("isOneOf")]
+    public bool? IsOneOfValue
+    {
+        get => IsOneOf ? true : null;
+        set => IsOneOf = value == true;
+    }
+
     public List<GraphqlType> Interfaces { get; set; }
 
     /// <summary>
@@ -434,7 +448,9 @@ public class CoreType
         }
 
         //If Nullable
-        if (BaseType.Kind == TypeKind.Enum || (CSharpType != null && CSharpTypeName != "string"))
+        // GraphFile is a class, like string: a ? on it would only warn in a client without nullable annotations.
+        if (BaseType.Kind == TypeKind.Enum || (CSharpType != null && CSharpTypeName != "string" &&
+                                                CSharpType != typeof(Linq2GraphQL.Client.GraphFile)))
         {
             return NoneNull;
 

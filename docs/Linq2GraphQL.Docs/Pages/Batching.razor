@@ -231,7 +231,7 @@
         """;
 
     private const string FirstBatchQuery = """
-        query($b0_filmID_1_1: ID $b1_personID_1_1: ID $b2_first_1_1: Int) {
+        query BatchFilmPersonAllPlanets($b0_filmID_1_1: ID $b1_personID_1_1: ID $b2_first_1_1: Int) {
           b0: film(filmID: $b0_filmID_1_1) { title }
           b1: person(personID: $b1_personID_1_1) { name }
           b2: allPlanets(first: $b2_first_1_1) { planets { name } }

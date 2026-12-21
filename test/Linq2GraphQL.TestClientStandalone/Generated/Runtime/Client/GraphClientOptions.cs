@@ -31,9 +31,74 @@ public enum SubscriptionOverflowPolicy
     KeepLatest,
 }
 
+/// <summary>Whether the client uses automatic persisted queries (see <see cref="GraphClientOptions.PersistedQueries"/>).</summary>
+public enum PersistedQueryMode
+{
+    /// <summary>Every request carries the full query text. The default.</summary>
+    Off = 0,
+
+    /// <summary>
+    ///     A request first carries only the SHA-256 hash of its query text, and the text too only when the server
+    ///     answers that it does not know the hash yet (the Apollo automatic persisted query protocol).
+    /// </summary>
+    Automatic
+}
+
+/// <summary>How queries are sent over HTTP (see <see cref="GraphClientOptions.QueryHttpMethod"/>).</summary>
+public enum GraphHttpMethod
+{
+    /// <summary>Every request is a POST with a JSON body. The default.</summary>
+    Post = 0,
+
+    /// <summary>
+    ///     Queries are sent as GET, with the request in the URL, so HTTP caches can keep the responses. Mutations,
+    ///     subscriptions, uploads and requests whose URL would be longer than
+    ///     <see cref="GraphClientOptions.MaxGetUrlLength"/> are sent as POST.
+    /// </summary>
+    Get,
+
+    /// <summary>
+    ///     With <see cref="PersistedQueryMode.Automatic"/>, the first request of a query, which carries only its
+    ///     hash, is a GET; the request that carries the query text is a POST. Query text never goes in a URL.
+    /// </summary>
+    GetForPersistedQueries
+}
+
 public class GraphClientOptions
 {
     public bool UseSafeMode { get; set; } = false;
+
+    /// <summary>
+    ///     How operations are named in the query text and the request's <c>operationName</c>. Server logs and
+    ///     tracing tools group requests by this name. The default, <see cref="OperationNaming.RootField" />,
+    ///     names an operation after its root field; <see cref="OperationNaming.None" /> sends operations without
+    ///     a name. A name set on a query with <c>WithOperationName</c>, or returned by
+    ///     <see cref="OperationNameProvider" />, comes first.
+    /// </summary>
+    public OperationNaming OperationNames { get; set; } = OperationNaming.RootField;
+
+    /// <summary>
+    ///     Names the operations this client sends, in place of <see cref="OperationNames" />. Return null to fall
+    ///     back to <see cref="OperationNames" />. A name must match <c>[_A-Za-z][_0-9A-Za-z]*</c>.
+    /// </summary>
+    public Func<OperationNameContext, string> OperationNameProvider { get; set; }
+
+    /// <summary>
+    ///     Sends queries and mutations as automatic persisted queries: the hash of the query text first, and the
+    ///     text only when the server does not know the hash yet. Off by default. A server that answers that it does
+    ///     not support persisted queries gets the full text from then on. Requests with files and subscriptions
+    ///     always carry the full text.
+    /// </summary>
+    public PersistedQueryMode PersistedQueries { get; set; } = PersistedQueryMode.Off;
+
+    /// <summary>
+    ///     Whether queries are sent as POST (the default) or GET. GET lets CDNs and proxies cache responses, but
+    ///     puts the variables in the URL, where server and proxy logs keep them.
+    /// </summary>
+    public GraphHttpMethod QueryHttpMethod { get; set; } = GraphHttpMethod.Post;
+
+    /// <summary>The longest URL a GET request may have; a longer request is sent as POST. Default 2048.</summary>
+    public int MaxGetUrlLength { get; set; } = 2048;
     public SubscriptionProtocol SubscriptionProtocol { get; set; } = default;
 
     /// <summary>

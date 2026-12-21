@@ -22,6 +22,8 @@ public static class DocsNav
             new("error-handling", "Error handling", "Pages/ErrorHandling.razor"),
             new("paging", "Paging", "Pages/Paging.razor"),
             new("batching", "Batching", "Pages/Batching.razor"),
+            new("requests", "Requests", "Pages/Requests.razor"),
+            new("uploads", "File uploads", "Pages/Uploads.razor"),
             new("subscriptions", "Subscriptions", "Pages/Subscriptions.razor"),
             new("agent-mode", "Agent mode", "Pages/AgentMode.razor")
         ]),

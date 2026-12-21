@@ -83,6 +83,26 @@ internal static class GraphEnvelopeReader
         return new BatchEnvelope(isEnvelope, sink.HasData, errors ?? [], extensions);
     }
 
+    /// <summary>
+    ///     Reads only the <c>errors</c> of a response and whether it carried data, skipping the data itself. Used to
+    ///     tell a persisted query the server does not know from a result.
+    /// </summary>
+    /// <returns>The errors (null when there are none), or null errors when the body is not a GraphQL response.</returns>
+    internal static (List<GraphQueryError> Errors, bool HasData) TryReadErrors(ReadOnlySpan<byte> utf8,
+        JsonSerializerOptions options)
+    {
+        try
+        {
+            var sink = new SkipDataSink();
+            var (errors, _) = ReadEnvelope(utf8, ref sink, options, out _);
+            return (errors, sink.HasData);
+        }
+        catch (JsonException)
+        {
+            return (null, false);
+        }
+    }
+
     /// <param name="utf8">The response body.</param>
     /// <param name="name">Root field to read, or <c>null</c> to read the whole <c>data</c> value.</param>
     /// <param name="options">Options for deserializing the data.</param>
@@ -210,6 +230,17 @@ internal static class GraphEnvelopeReader
             Data = name == null
                 ? JsonSerializer.Deserialize<T>(ref reader, options)
                 : ReadData<T>(ref reader, name, options);
+        }
+    }
+
+    private struct SkipDataSink : IDataSink
+    {
+        public bool HasData { get; private set; }
+
+        public void ReadData(ref Utf8JsonReader reader, JsonSerializerOptions options)
+        {
+            HasData = reader.TokenType != JsonTokenType.Null;
+            reader.Skip();
         }
     }
 

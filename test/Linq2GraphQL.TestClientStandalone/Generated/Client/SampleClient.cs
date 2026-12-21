@@ -84,7 +84,7 @@ public class SampleClient : ISampleClient, IGraphClientSource<SampleClient>, IGr
 
     /// <summary>
     /// The underlying client, for example to execute a query written as GraphQL text with
-    /// <see cref="Linq2GraphQL.TestClientStandalone.Runtime.GraphClient.ExecuteAsync"/>.
+    /// <see cref="Linq2GraphQL.TestClientStandalone.Runtime.GraphClient.ExecuteAsync(string, System.Collections.Generic.IDictionary{string, object}, System.Threading.CancellationToken)"/>.
     /// </summary>
     public GraphClient GraphClient => client;
 

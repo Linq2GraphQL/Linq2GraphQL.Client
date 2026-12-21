@@ -112,11 +112,35 @@ public class GraphClient
     public Task<GraphResult<JsonElement>> ExecuteAsync(string query, IDictionary<string, object> variables = null,
         CancellationToken cancellationToken = default)
     {
+        return ExecuteAsync(query, variables, null, null, cancellationToken);
+    }
+
+    /// <inheritdoc cref="ExecuteAsync(string, IDictionary{string, object}, CancellationToken)"/>
+    /// <param name="query">The GraphQL document.</param>
+    /// <param name="variables">The operation's variables, or null.</param>
+    /// <param name="operationName">
+    /// The operation to run, sent as the request's <c>operationName</c>; null sends none. It must name an operation
+    /// in <paramref name="query"/>: the text is sent as it is.
+    /// </param>
+    /// <param name="usePersistedQuery">
+    /// Whether to send the query as an automatic persisted query; null follows
+    /// <see cref="GraphClientOptions.PersistedQueries"/>.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task<GraphResult<JsonElement>> ExecuteAsync(string query, IDictionary<string, object> variables,
+        string operationName, bool? usePersistedQuery = null, CancellationToken cancellationToken = default)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
+        if (operationName != null)
+        {
+            OperationNameRules.Validate(operationName, nameof(operationName));
+        }
 
         var request = new GraphQLRequest
         {
             Query = query,
+            OperationName = operationName,
+            UsePersistedQuery = usePersistedQuery,
             Variables = variables == null ? null : new Dictionary<string, object>(variables)
         };
         return new QueryExecutor<JsonElement>(this).ExecuteDocumentAsync(request, cancellationToken);
@@ -128,6 +152,30 @@ public class GraphClient
     public JsonSerializerOptions SerializerOptions { get; }
 
     internal GraphClientOptions ClientOptions => options.Value;
+
+    /// <summary>
+    ///     The name of an operation with these root fields: <paramref name="explicitName" /> when set, else the
+    ///     provider's, else the one <see cref="GraphClientOptions.OperationNames" /> gives. Null sends the
+    ///     operation without a name.
+    /// </summary>
+    internal string GetOperationName(OperationType operationType, IReadOnlyList<string> rootFields, bool isBatch,
+        string explicitName = null)
+    {
+        if (explicitName != null)
+        {
+            return explicitName;
+        }
+
+        if (options.Value.OperationNameProvider is { } provider &&
+            provider(new OperationNameContext(operationType, rootFields, isBatch)) is { } provided)
+        {
+            return OperationNameRules.Validate(provided, nameof(GraphClientOptions.OperationNameProvider));
+        }
+
+        return options.Value.OperationNames == OperationNaming.RootField
+            ? OperationNameRules.FromRootFields(rootFields, isBatch)
+            : null;
+    }
 
     private int acceptedBatchSize;
 
@@ -256,7 +304,13 @@ public class GraphClient
                 query = Helpers.SchemaQuery;
             }
 
-            var graphRequest = new GraphQLRequest { Query = query };
+            var graphRequest = options.Value.OperationNames == OperationNaming.None
+                ? new GraphQLRequest { Query = query }
+                : new GraphQLRequest
+                {
+                    Query = "query " + OperationNameRules.IntrospectionQuery + " " + query,
+                    OperationName = OperationNameRules.IntrospectionQuery
+                };
             return (await executor.ExecuteRequestAsync("__schema", graphRequest, cancellationToken)).Data;
         });
     }

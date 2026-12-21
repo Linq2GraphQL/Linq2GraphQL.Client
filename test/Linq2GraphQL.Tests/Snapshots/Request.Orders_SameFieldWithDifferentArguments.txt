@@ -1,4 +1,4 @@
-query($name_3_1: String! $first_3_1: Int! $name_3_2: String! $first_3_2: Int! ){ 
+query Orders($name_3_1: String! $first_3_1: Int! $name_3_2: String! $first_3_2: Int! ){ 
 orders
 {
 nodes

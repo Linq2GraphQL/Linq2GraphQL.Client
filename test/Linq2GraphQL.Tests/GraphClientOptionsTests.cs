@@ -160,6 +160,11 @@ public class GraphClientDefaultsTests
         Assert.Null(options.SubscriptionIdleTimeout);
         Assert.Null(options.ConnectionInitPayload);
         Assert.False(options.SendAuthorizationInConnectionInit);
+        Assert.Equal(OperationNaming.RootField, options.OperationNames);
+        Assert.Null(options.OperationNameProvider);
+        Assert.Equal(PersistedQueryMode.Off, options.PersistedQueries);
+        Assert.Equal(GraphHttpMethod.Post, options.QueryHttpMethod);
+        Assert.Equal(2048, options.MaxGetUrlLength);
 #pragma warning disable CS0618 // The legacy default is pinned deliberately: non-null delegate returning null.
         Assert.NotNull(options.WSConnectionInitPayload);
 #pragma warning restore CS0618

@@ -79,10 +79,12 @@ public static class SdlSchemaReader
                     break;
                 case GraphQLInputObjectTypeDefinition inputType:
                     AddInputFields(types[Name(inputType.Name)], inputType.Fields, kinds, includeDeprecated);
+                    types[Name(inputType.Name)].IsOneOf |= HasDirective(inputType.Directives, "oneOf");
                     break;
                 case GraphQLInputObjectTypeExtension inputExtension:
                     AddInputFields(ExtendedType(types, inputExtension.Name), inputExtension.Fields, kinds,
                         includeDeprecated);
+                    ExtendedType(types, inputExtension.Name).IsOneOf |= HasDirective(inputExtension.Directives, "oneOf");
                     break;
                 case GraphQLEnumTypeDefinition enumType:
                     AddEnumValues(types[Name(enumType.Name)], enumType.Values, includeDeprecated);
@@ -322,6 +324,11 @@ public static class SdlSchemaReader
             },
             _ => throw new GeneratorConfigurationException($"Unsupported type reference {type.Kind}.")
         };
+    }
+
+    private static bool HasDirective(GraphQLDirectives directives, string name)
+    {
+        return directives?.Items.Any(e => Name(e.Name) == name) == true;
     }
 
     private static (bool IsDeprecated, string Reason) Deprecation(GraphQLDirectives directives)

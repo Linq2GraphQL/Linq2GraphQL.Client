@@ -28,6 +28,7 @@ namespace Linq2GraphQL.TestClient;
 [JsonSerializable(typeof(IAnimal__Concrete))]
 [JsonSerializable(typeof(Item))]
 [JsonSerializable(typeof(List<Customer>))]
+[JsonSerializable(typeof(List<UploadedFile>))]
 [JsonSerializable(typeof(Order))]
 [JsonSerializable(typeof(OrderLine))]
 [JsonSerializable(typeof(OrdersConnection))]
@@ -40,6 +41,7 @@ namespace Linq2GraphQL.TestClient;
 [JsonSerializable(typeof(OrdersOffsetPagingEdge))]
 [JsonSerializable(typeof(Pig))]
 [JsonSerializable(typeof(Spider))]
+[JsonSerializable(typeof(UploadedFile))]
 [JsonSerializable(typeof(string))]
 internal partial class SampleClientJsonContext : JsonSerializerContext
 {

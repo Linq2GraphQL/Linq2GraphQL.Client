@@ -74,6 +74,7 @@ public static class SdlSchemaPrinter
             TypeKind.InputObject => new GraphQLInputObjectTypeDefinition(Name(type.Name))
             {
                 Description = Description(type.Description),
+                Directives = type.IsOneOf ? new GraphQLDirectives([new GraphQLDirective(Name("oneOf"))]) : null,
                 Fields = type.InputFields is { Count: > 0 }
                     ? new GraphQLInputFieldsDefinition(type.InputFields.Select(e => InputValue(e, isArgument: false)).ToList())
                     : null

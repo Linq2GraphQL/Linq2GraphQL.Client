@@ -33,6 +33,17 @@ public class GraphSubscriptionExecute<T, TResult> : GraphBaseExecute<T, TResult>
     /// </summary>
     internal Task WhenConnected => connectedTcs?.Task ?? Task.CompletedTask;
 
+    /// <summary>
+    /// Sends this subscription with <paramref name="name"/> as its name, in place of the one the client gives
+    /// it (see <see cref="GraphClientOptions.OperationNames"/>).
+    /// </summary>
+    /// <exception cref="ArgumentException">The name does not match <c>[_A-Za-z][_0-9A-Za-z]*</c>.</exception>
+    public GraphSubscriptionExecute<T, TResult> WithOperationName(string name)
+    {
+        SetOperationName(name);
+        return this;
+    }
+
     public async Task<IObservable<TResult>> StartAsync()
     {
         var results = await StartCoreAsync(continueOnFieldErrors: false);
@@ -54,6 +65,12 @@ public class GraphSubscriptionExecute<T, TResult> : GraphBaseExecute<T, TResult>
     private async Task<IObservable<GraphResult<TResult>>> StartCoreAsync(bool continueOnFieldErrors)
     {
         var request = await GetRequestAsync();
+
+        if (GraphFileCollector.ContainsFiles(request.Variables))
+        {
+            throw new NotSupportedException(
+                "A subscription cannot upload files: GraphFile variables are only sent with queries and mutations.");
+        }
 
         if (string.IsNullOrWhiteSpace(client.SubscriptionUrl))
         {

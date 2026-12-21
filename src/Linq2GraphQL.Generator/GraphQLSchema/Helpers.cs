@@ -177,6 +177,8 @@ public static class Helpers
             { "Byte", new ValueTuple<string, Type>("sbyte", typeof(sbyte)) },
             { "LocalDate", new ValueTuple<string, Type>("DateOnly", typeof(DateOnly)) },
             { "LocalTime", new ValueTuple<string, Type>("TimeOnly", typeof(TimeOnly)) },
+            // The GraphQL multipart request spec's file scalar.
+            { "Upload", new ValueTuple<string, Type>("GraphFile", typeof(Linq2GraphQL.Client.GraphFile)) },
         };
 
     /// <summary>
@@ -225,6 +227,7 @@ public static class Helpers
         Add("DateTime", typeof(DateTime));
         Add("DateTimeOffset", typeof(DateTimeOffset));
         Add("DateOnly", typeof(DateOnly));
+        Add("GraphFile", typeof(Linq2GraphQL.Client.GraphFile));
         Add("TimeOnly", typeof(TimeOnly));
         Add("TimeSpan", typeof(TimeSpan));
 

@@ -205,7 +205,7 @@
         """;
 
     private const string FirstLookGraphQL = """
-        query($first_1_1: Int) {
+        query AllFilms($first_1_1: Int) {
           allFilms(first: $first_1_1) {
             films {
               characterConnection {
@@ -254,7 +254,7 @@
         """;
 
     private const string ProjectionGraphQL = """
-        query($first_1_1: Int, $first_3_3: Int) {
+        query AllFilms($first_1_1: Int, $first_3_3: Int) {
           allFilms(first: $first_1_1) {
             films {
               title

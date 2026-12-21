@@ -13,7 +13,6 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Net.Http.Json;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -34,9 +33,9 @@ public class QueryExecutor<T>
     }
 
     internal async Task<GraphResult<T>> ExecuteRequestAsync(string name, GraphQLRequest graphRequest,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, OperationType operationType = OperationType.Query)
     {
-        var result = await ExecuteRawAsync(name, graphRequest, cancellationToken);
+        var result = await ExecuteRawAsync(name, graphRequest, cancellationToken, operationType);
 
         if (result.HasErrors)
         {
@@ -47,47 +46,24 @@ public class QueryExecutor<T>
     }
 
     internal async Task<GraphResult<T>> ExecuteRawAsync(string name, GraphQLRequest graphRequest,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, OperationType operationType = OperationType.Query)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "");
-        request.Content = JsonContent.Create(graphRequest, options: client.SerializerOptions);
-        await client.ConfigureRequestAsync(request, cancellationToken);
-
-        // With ResponseHeadersRead, HttpClient.Timeout only covers the time until the
-        // headers arrive. Extend it over reading the body with a linked token source.
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        if (client.HttpClient.Timeout != Timeout.InfiniteTimeSpan)
+        using var response = await GraphRequestSender.SendAsync(client, graphRequest, operationType,
+            cancellationToken);
+        if (response.IsSuccessStatusCode)
         {
-            timeoutCts.CancelAfter(client.HttpClient.Timeout);
+            return Common.GraphEnvelopeReader.Read<T>(response.Body, name, client.SerializerOptions);
         }
 
-        try
-        {
-            using var response = await client.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
-                timeoutCts.Token);
-
-            using var body = await Common.ResponseBuffer.ReadAsync(response.Content, timeoutCts.Token);
-            if (response.IsSuccessStatusCode)
-            {
-                return Common.GraphEnvelopeReader.Read<T>(body.Span, name, client.SerializerOptions);
-            }
-
-            return Common.GraphEnvelopeReader.TryReadRejected<T>(body.Span, name, client.SerializerOptions)
-                   ?? throw RequestFailure(response, body.Span, graphRequest);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            // Only the timeout fired — surface it the way HttpClient does.
-            throw new TaskCanceledException("The request timed out.", new TimeoutException());
-        }
+        return Common.GraphEnvelopeReader.TryReadRejected<T>(response.Body, name, client.SerializerOptions)
+               ?? throw RequestFailure(response, graphRequest);
     }
 
     private const int MaxErrorMessageLength = 4096;
 
-    private static GraphQueryRequestException RequestFailure(HttpResponseMessage response, ReadOnlySpan<byte> body,
-        GraphQLRequest graphRequest)
+    private static GraphQueryRequestException RequestFailure(GraphHttpResponse response, GraphQLRequest graphRequest)
     {
-        var content = Encoding.UTF8.GetString(body);
+        var content = Encoding.UTF8.GetString(response.Body);
         if (content.Length > MaxErrorMessageLength)
         {
             content = content[..MaxErrorMessageLength] + "...(truncated)";
@@ -104,22 +80,17 @@ public class QueryExecutor<T>
     internal async Task<GraphResult<JsonElement>> ExecuteDocumentAsync(GraphQLRequest graphRequest,
         CancellationToken cancellationToken = default)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "")
-        {
-            Content = JsonContent.Create(graphRequest, options: client.SerializerOptions)
-        };
-        await client.ConfigureRequestAsync(request, cancellationToken);
-
-        using var response = await client.HttpClient.SendAsync(request, cancellationToken);
-        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-
+        // The operation is GraphQL text the caller wrote: only a plain query is recognized, so anything else is
+        // sent the way every request was before GET existed.
+        using var response = await GraphRequestSender.SendAsync(client, graphRequest,
+            OperationNameRules.IsPlainQuery(graphRequest.Query) ? OperationType.Query : null, cancellationToken);
         if (response.IsSuccessStatusCode)
         {
-            return Common.GraphEnvelopeReader.ReadDocument(content, client.SerializerOptions, out _);
+            return Common.GraphEnvelopeReader.ReadDocument(response.Body, client.SerializerOptions, out _);
         }
 
-        return Common.GraphEnvelopeReader.TryReadRejected<JsonElement>(content, null, client.SerializerOptions)
-               ?? throw RequestFailure(response, content, graphRequest);
+        return Common.GraphEnvelopeReader.TryReadRejected<JsonElement>(response.Body, null, client.SerializerOptions)
+               ?? throw RequestFailure(response, graphRequest);
     }
 
     public T ProcessResponse(string con, string name, GraphQLRequest request)
