@@ -5,6 +5,11 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
@@ -25,6 +30,14 @@ public static class IF
 	public static AddressSortInput AddressSort() 
 	{
 		return new AddressSortInput();
+	}
+	public static AttachmentsInput Attachments() 
+	{
+		return new AttachmentsInput();
+	}
+	public static CatInput Cat() 
+	{
+		return new CatInput();
 	}
 	public static CustomerFilterInput CustomerFilter() 
 	{
@@ -49,6 +62,10 @@ public static class IF
 	public static DecimalOperationFilterInput DecimalOperationFilter() 
 	{
 		return new DecimalOperationFilterInput();
+	}
+	public static DogInput Dog() 
+	{
+		return new DogInput();
 	}
 	public static FloatOperationFilterInput FloatOperationFilter() 
 	{
@@ -113,6 +130,10 @@ public static class IF
 	public static OrderSortInput OrderSort() 
 	{
 		return new OrderSortInput();
+	}
+	public static PetInput Pet() 
+	{
+		return new PetInput();
 	}
 	public static StringOperationFilterInput StringOperationFilter() 
 	{
@@ -247,6 +268,42 @@ public static class AddressSortInputExtensions
     public static AddressSortInput CreatedDate(this AddressSortInput input, SortEnumType? val)
     {
          input.CreatedDate = val;
+         return input;
+    }
+
+}
+
+public static class AttachmentsInputExtensions
+{ 
+	
+    public static AttachmentsInput Title(this AttachmentsInput input, string val)
+    {
+         input.Title = val;
+         return input;
+    }
+
+
+    public static AttachmentsInput Files(this AttachmentsInput input, List<GraphFile> val)
+    {
+         input.Files = val;
+         return input;
+    }
+
+}
+
+public static class CatInputExtensions
+{ 
+	
+    public static CatInput Name(this CatInput input, string val)
+    {
+         input.Name = val;
+         return input;
+    }
+
+
+    public static CatInput Lives(this CatInput input, int val)
+    {
+         input.Lives = val;
          return input;
     }
 
@@ -622,6 +679,24 @@ public static class DecimalOperationFilterInputExtensions
     public static DecimalOperationFilterInput Nlte(this DecimalOperationFilterInput input, decimal? val)
     {
          input.Nlte = val;
+         return input;
+    }
+
+}
+
+public static class DogInputExtensions
+{ 
+	
+    public static DogInput Name(this DogInput input, string val)
+    {
+         input.Name = val;
+         return input;
+    }
+
+
+    public static DogInput GoodBoy(this DogInput input, bool val)
+    {
+         input.GoodBoy = val;
          return input;
     }
 
@@ -1573,6 +1648,35 @@ public static class OrderSortInputExtensions
     public static OrderSortInput Grade(this OrderSortInput input, SortEnumType? val)
     {
          input.Grade = val;
+         return input;
+    }
+
+}
+
+public static class PetInputExtensions
+{ 
+	    public static PetInput Cat(this PetInput input, Action<CatInput> mod)
+    {
+        var filter = new CatInput();
+        mod ??= _ => { };
+        mod(filter); 
+        input.Cat = filter;
+        return input;
+    }
+
+    public static PetInput Dog(this PetInput input, Action<DogInput> mod)
+    {
+        var filter = new DogInput();
+        mod ??= _ => { };
+        mod(filter); 
+        input.Dog = filter;
+        return input;
+    }
+
+
+    public static PetInput Fish(this PetInput input, string val)
+    {
+         input.Fish = val;
          return input;
     }
 

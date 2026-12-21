@@ -4,9 +4,9 @@
     "net10.0": {
       "Linq2GraphQL.Client": {
         "type": "Direct",
-        "requested": "[1.0.67-prerelease, )",
-        "resolved": "1.0.67-prerelease",
-        "contentHash": "8vhtW8EabV4U3w+z/9YOYBoD9jyV3MMrK6V3iCqw0YinOSznq5/rl/5T9wl6kBKD2Wzdq+2Sl9kCJXEnkhtK9Q==",
+        "requested": "[1.1.3-prerelease, )",
+        "resolved": "1.1.3-prerelease",
+        "contentHash": "1gcZP1oRW69BUWlv4zt2BXYmTFd15XJ+UpMD/rC0ZJhtotLZwF2bJ5yCvSpJCUFTmmmnc22IjvsF7gjQ9Ku7Rg==",
         "dependencies": {
           "Microsoft.Extensions.Caching.Memory": "10.0.11",
           "Microsoft.Extensions.Http": "10.0.11"
@@ -14,11 +14,11 @@
       },
       "Linq2GraphQL.Client.Subscriptions": {
         "type": "Direct",
-        "requested": "[1.0.67-prerelease, )",
-        "resolved": "1.0.67-prerelease",
-        "contentHash": "Qnk4NRUu+tU3eFU5E6FOU7+MpL77beUqSlsGu9iOWCpE+X8qDkJrrsgk7dLtYV6M2+g/hZwSrJvESZMqhmaGag==",
+        "requested": "[1.1.3-prerelease, )",
+        "resolved": "1.1.3-prerelease",
+        "contentHash": "WRgepeywWJcyp8uQYMTMuHs/ia0y9zu1dMbvug+5DjH3VtHBsxZfyg3oFdFg+hv9VToEe/lF/krX8Bi7GQtlWw==",
         "dependencies": {
-          "Linq2GraphQL.Client": "1.0.67-prerelease",
+          "Linq2GraphQL.Client": "1.1.3-prerelease",
           "Websocket.Client": "5.3.0"
         }
       },

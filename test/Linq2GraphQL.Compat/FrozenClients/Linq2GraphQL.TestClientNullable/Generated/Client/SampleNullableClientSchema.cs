@@ -5,6 +5,13 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 namespace Linq2GraphQL.TestClientNullable;
 
 /// <summary>
@@ -112,7 +119,7 @@ public static partial class SampleNullableClientSchema
           orderDate: DateTime!
           orderDateTime: DateTime!
           orderDay: LocalDate!
-          lines: [OrderLine!]!
+          lines(where: OrderLineFilterInput): [OrderLine!]!
           entryTime: LocalTime
           grade: String @deprecated(reason: "This propery is obsolete and should not be used!")
         }
@@ -127,8 +134,229 @@ public static partial class SampleNullableClientSchema
         "The `UnsignedByte` scalar type represents an unsigned 8-bit integer."
         scalar UnsignedByte
 
+        input OrderLineFilterInput {
+          and: [OrderLineFilterInput!]
+          or: [OrderLineFilterInput!]
+          lineNumber: IntOperationFilterInput
+          order: OrderFilterInput
+          item: ItemFilterInput
+          price: DecimalOperationFilterInput
+          quantity: FloatOperationFilterInput
+        }
+
+        input IntOperationFilterInput {
+          eq: Int
+          neq: Int
+          in: [Int]
+          nin: [Int]
+          gt: Int
+          ngt: Int
+          gte: Int
+          ngte: Int
+          lt: Int
+          nlt: Int
+          lte: Int
+          nlte: Int
+        }
+
+        input OrderFilterInput {
+          and: [OrderFilterInput!]
+          or: [OrderFilterInput!]
+          orderId: UuidOperationFilterInput
+          customer: CustomerFilterInput
+          address: AddressFilterInput
+          orderDate: DateTimeOperationFilterInput
+          orderDateTime: DateTimeOperationFilterInput
+          orderDay: LocalDateOperationFilterInput
+          lines: ListFilterInputTypeOfOrderLineFilterInput
+          entryTime: LocalTimeOperationFilterInput
+          grade: StringOperationFilterInput @deprecated(reason: "This propery is obsolete and should not be used!")
+        }
+
+        input ItemFilterInput {
+          and: [ItemFilterInput!]
+          or: [ItemFilterInput!]
+          itemId: StringOperationFilterInput
+          itemName: StringOperationFilterInput
+          data: ListUnsignedByteOperationFilterInput
+        }
+
+        input DecimalOperationFilterInput {
+          eq: Decimal
+          neq: Decimal
+          in: [Decimal]
+          nin: [Decimal]
+          gt: Decimal
+          ngt: Decimal
+          gte: Decimal
+          ngte: Decimal
+          lt: Decimal
+          nlt: Decimal
+          lte: Decimal
+          nlte: Decimal
+        }
+
+        input FloatOperationFilterInput {
+          eq: Float
+          neq: Float
+          in: [Float]
+          nin: [Float]
+          gt: Float
+          ngt: Float
+          gte: Float
+          ngte: Float
+          lt: Float
+          nlt: Float
+          lte: Float
+          nlte: Float
+        }
+
+        input UuidOperationFilterInput {
+          eq: UUID
+          neq: UUID
+          in: [UUID]
+          nin: [UUID]
+          gt: UUID
+          ngt: UUID
+          gte: UUID
+          ngte: UUID
+          lt: UUID
+          nlt: UUID
+          lte: UUID
+          nlte: UUID
+        }
+
+        input CustomerFilterInput {
+          and: [CustomerFilterInput!]
+          or: [CustomerFilterInput!]
+          customerId: UuidOperationFilterInput
+          customerName: StringOperationFilterInput
+          status: CustomerStatusOperationFilterInput
+          orders: ListFilterInputTypeOfOrderFilterInput
+          address: AddressFilterInput
+          created: DateTimeOperationFilterInput
+        }
+
+        input AddressFilterInput {
+          and: [AddressFilterInput!]
+          or: [AddressFilterInput!]
+          name: StringOperationFilterInput
+          street: StringOperationFilterInput
+          postalCode: StringOperationFilterInput
+          createdDate: LocalDateOperationFilterInput
+        }
+
+        input DateTimeOperationFilterInput {
+          eq: DateTime
+          neq: DateTime
+          in: [DateTime]
+          nin: [DateTime]
+          gt: DateTime
+          ngt: DateTime
+          gte: DateTime
+          ngte: DateTime
+          lt: DateTime
+          nlt: DateTime
+          lte: DateTime
+          nlte: DateTime
+        }
+
+        input LocalDateOperationFilterInput {
+          eq: LocalDate
+          neq: LocalDate
+          in: [LocalDate]
+          nin: [LocalDate]
+          gt: LocalDate
+          ngt: LocalDate
+          gte: LocalDate
+          ngte: LocalDate
+          lt: LocalDate
+          nlt: LocalDate
+          lte: LocalDate
+          nlte: LocalDate
+        }
+
+        input ListFilterInputTypeOfOrderLineFilterInput {
+          all: OrderLineFilterInput
+          none: OrderLineFilterInput
+          some: OrderLineFilterInput
+          any: Boolean
+        }
+
+        input LocalTimeOperationFilterInput {
+          eq: LocalTime
+          neq: LocalTime
+          in: [LocalTime]
+          nin: [LocalTime]
+          gt: LocalTime
+          ngt: LocalTime
+          gte: LocalTime
+          ngte: LocalTime
+          lt: LocalTime
+          nlt: LocalTime
+          lte: LocalTime
+          nlte: LocalTime
+        }
+
+        input StringOperationFilterInput {
+          and: [StringOperationFilterInput!]
+          or: [StringOperationFilterInput!]
+          eq: String
+          neq: String
+          contains: String
+          ncontains: String
+          in: [String]
+          nin: [String]
+          startsWith: String
+          nstartsWith: String
+          endsWith: String
+          nendsWith: String
+        }
+
+        input ListUnsignedByteOperationFilterInput {
+          all: UnsignedByteOperationFilterInput
+          none: UnsignedByteOperationFilterInput
+          some: UnsignedByteOperationFilterInput
+          any: Boolean
+        }
+
+        "The `Decimal` scalar type represents a decimal floating-point number with high precision."
+        scalar Decimal
+
+        input CustomerStatusOperationFilterInput {
+          eq: CustomerStatus
+          neq: CustomerStatus
+          in: [CustomerStatus!]
+          nin: [CustomerStatus!]
+        }
+
+        input ListFilterInputTypeOfOrderFilterInput {
+          all: OrderFilterInput
+          none: OrderFilterInput
+          some: OrderFilterInput
+          any: Boolean
+        }
+
+        "The `LocalDate` scalar type represents a date without time or time zone information."
+        scalar LocalDate
+
         "The `LocalTime` scalar type represents a time of day without date or time zone information."
         scalar LocalTime
+
+        input UnsignedByteOperationFilterInput {
+          eq: UnsignedByte
+          neq: UnsignedByte
+          in: [UnsignedByte]
+          nin: [UnsignedByte]
+          gt: UnsignedByte
+          ngt: UnsignedByte
+          gte: UnsignedByte
+          ngte: UnsignedByte
+          lt: UnsignedByte
+          nlt: UnsignedByte
+          lte: UnsignedByte
+          nlte: UnsignedByte
+        }
 
         type OrderLine {
           lineNumber: Int!
@@ -137,9 +365,6 @@ public static partial class SampleNullableClientSchema
           price: Decimal!
           quantity: Float!
         }
-
-        "The `LocalDate` scalar type represents a date without time or time zone information."
-        scalar LocalDate
 
         enum AddressType {
           DELIVERY
@@ -153,9 +378,6 @@ public static partial class SampleNullableClientSchema
           price: Decimal!
           quantity: Float!
         }
-
-        "The `Decimal` scalar type represents a decimal floating-point number with high precision."
-        scalar Decimal
 
         input ItemInput {
           itemId: String!

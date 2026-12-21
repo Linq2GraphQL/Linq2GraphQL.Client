@@ -5,6 +5,11 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using Linq2GraphQL.Client;
@@ -28,10 +33,10 @@ public class MutationMethods : IMutationMethods
     }
 
     /// <summary>
-    /// Executes updateCustomer GraphQL operation
+    /// Executes the updateCustomer GraphQL operation
     /// </summary>
-    /// <param name="updateCustomer">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Customer></returns>
+    /// <param name="customer"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>updateCustomer</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<Customer> UpdateCustomer(CustomerInput customer)
     {
         var arguments = new List<ArgumentValue>
@@ -43,10 +48,10 @@ public class MutationMethods : IMutationMethods
     }
 
     /// <summary>
-    /// Executes updatePerson GraphQL operation
+    /// Executes the updatePerson GraphQL operation
     /// </summary>
-    /// <param name="updatePerson">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Person></returns>
+    /// <param name="person"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>updatePerson</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<Person> UpdatePerson(PersonInput person)
     {
         var arguments = new List<ArgumentValue>

@@ -5,6 +5,13 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 namespace Linq2GraphQL.TestClient;
 
 /// <summary>
@@ -13,6 +20,9 @@ namespace Linq2GraphQL.TestClient;
 public static partial class SampleClientSchema
 {
     public const string Sdl = """
+        "The `Upload` scalar type represents a file upload."
+        scalar Upload
+
         type Query {
           hello(name: String = "World"): String
           raiseError(message: String = "Test error"): String
@@ -75,6 +85,10 @@ public static partial class SampleClientSchema
         type Mutation {
           setName(name: String): String
           addCustomer(customer: CustomerInput): Customer
+          uploadFile(file: Upload): UploadedFile
+          uploadFiles(files: [Upload]): [UploadedFile]
+          uploadAttachments(input: AttachmentsInput): [UploadedFile]
+          describePet(pet: PetInput): String
         }
 
         type Subscription {
@@ -480,12 +494,6 @@ public static partial class SampleClientSchema
         "The `UnsignedByte` scalar type represents an unsigned 8-bit integer."
         scalar UnsignedByte
 
-        enum CustomerStatus {
-          ACTIVE
-          DISABLED
-          IN_TRANSIT @deprecated(reason: "No longer in use, please use enum value Active instead")
-        }
-
         interface IAnimal {
           name: String!
           numberOfLegs: Int!
@@ -501,9 +509,27 @@ public static partial class SampleClientSchema
           orderDate: DateTime!
           orderDateTime: DateTime!
           orderDay: LocalDate!
-          lines: [OrderLine!]!
+          lines(where: OrderLineFilterInput): [OrderLine!]!
           entryTime: LocalTime
           grade: String @deprecated(reason: "This propery is obsolete and should not be used!")
+        }
+
+        input PetInput @oneOf {
+          cat: CatInput
+          dog: DogInput
+          fish: String
+        }
+
+        input AttachmentsInput {
+          title: String
+          files: [Upload]
+        }
+
+        type UploadedFile {
+          name: String
+          contentType: String
+          size: Long!
+          sha256: String
         }
 
         input CustomerInput {
@@ -526,16 +552,20 @@ public static partial class SampleClientSchema
           relatedCustomer(relationType: Int!): Customer
         }
 
-        input OrderInput {
-          orderId: UUID!
-          customer: CustomerInput!
-          address: AddressInput
-          orderDate: DateTime!
-          orderDateTime: DateTime!
-          orderDay: LocalDate!
-          lines: [OrderLineInput!]!
-          entryTime: LocalTime
-          grade: String @deprecated(reason: "This propery is obsolete and should not be used!")
+        enum CustomerStatus {
+          ACTIVE
+          DISABLED
+          IN_TRANSIT @deprecated(reason: "No longer in use, please use enum value Active instead")
+        }
+
+        input DogInput {
+          name: String
+          goodBoy: Boolean!
+        }
+
+        input CatInput {
+          name: String
+          lives: Int!
         }
 
         type OrderLine {
@@ -558,17 +588,26 @@ public static partial class SampleClientSchema
           createdDate: LocalDate!
         }
 
+        "The `Long` scalar type represents a signed 64-bit integer."
+        scalar Long
+
+        input OrderInput {
+          orderId: UUID!
+          customer: CustomerInput!
+          address: AddressInput
+          orderDate: DateTime!
+          orderDateTime: DateTime!
+          orderDay: LocalDate!
+          lines: [OrderLineInput!]!
+          entryTime: LocalTime
+          grade: String @deprecated(reason: "This propery is obsolete and should not be used!")
+        }
+
         input AddressInput {
           name: String!
           street: String!
           postalCode: String!
           createdDate: LocalDate!
-        }
-
-        type Item {
-          itemId: String!
-          itemName: String!
-          data: [UnsignedByte!]
         }
 
         input OrderLineInput {
@@ -577,6 +616,12 @@ public static partial class SampleClientSchema
           item: ItemInput
           price: Decimal!
           quantity: Float!
+        }
+
+        type Item {
+          itemId: String!
+          itemName: String!
+          data: [UnsignedByte!]
         }
 
         input ItemInput {

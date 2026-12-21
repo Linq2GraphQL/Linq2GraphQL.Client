@@ -5,6 +5,11 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using Linq2GraphQL.Client;
@@ -29,10 +34,9 @@ public class SubscriptionMethods : ISubscriptionMethods
     }
 
     /// <summary>
-    /// Executes customerAdded GraphQL operation
+    /// Executes the customerAdded GraphQL operation
     /// </summary>
-    /// <param name="customerAdded">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphSubscription<Customer></returns>
+    /// <returns>A <see cref="GraphSubscription{T}"/> for the <c>customerAdded</c> field. Nothing is sent until it is executed.</returns>
     public GraphSubscription<Customer> CustomerAdded()
     {
         var arguments = new List<ArgumentValue>
@@ -43,10 +47,10 @@ public class SubscriptionMethods : ISubscriptionMethods
     }
 
     /// <summary>
-    /// Executes customerNameAdded GraphQL operation
+    /// Executes the customerNameAdded GraphQL operation
     /// </summary>
-    /// <param name="customerNameAdded">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphSubscription<Customer></returns>
+    /// <param name="name"></param>
+    /// <returns>A <see cref="GraphSubscription{T}"/> for the <c>customerNameAdded</c> field. Nothing is sent until it is executed.</returns>
     public GraphSubscription<Customer> CustomerNameAdded(string name = null)
     {
         var arguments = new List<ArgumentValue>

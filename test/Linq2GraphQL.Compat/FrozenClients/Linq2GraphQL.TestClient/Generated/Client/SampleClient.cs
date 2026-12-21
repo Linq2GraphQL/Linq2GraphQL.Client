@@ -5,6 +5,13 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using Linq2GraphQL.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -39,7 +46,7 @@ public class SampleClient : ISampleClient, IGraphClientSource<SampleClient>, IGr
         IMutationMethods mutationMethods = null,
         ISubscriptionMethods subscriptionMethods = null)
     {
-        client = new GraphClient(httpClient, options, provider, true);
+        client = new GraphClient(httpClient, options, provider, true, SampleClientJsonContext.Default);
         Query = queryMethods ?? new QueryMethods(client);
         Mutation = mutationMethods ?? new MutationMethods(client);
         Subscription = subscriptionMethods ?? new SubscriptionMethods(client);
@@ -77,7 +84,7 @@ public class SampleClient : ISampleClient, IGraphClientSource<SampleClient>, IGr
 
     /// <summary>
     /// The underlying client, for example to execute a query written as GraphQL text with
-    /// <see cref="Linq2GraphQL.Client.GraphClient.ExecuteAsync"/>.
+    /// <see cref="Linq2GraphQL.Client.GraphClient.ExecuteAsync(string, System.Collections.Generic.IDictionary{string, object}, System.Threading.CancellationToken)"/>.
     /// </summary>
     public GraphClient GraphClient => client;
 

@@ -5,6 +5,11 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using Linq2GraphQL.Client;
@@ -28,10 +33,9 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes item GraphQL operation
+    /// Executes the item GraphQL operation
     /// </summary>
-    /// <param name="item">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Item></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>item</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<Item> Item()
     {
         var arguments = new List<ArgumentValue>
@@ -42,14 +46,13 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes itemDraft GraphQL operation
+    /// Executes the itemDraft GraphQL operation
     /// </summary>
     /// <remarks>
     /// This operation is deprecated: This is an really old method! please d not use it!!
     /// </remarks>
     [Obsolete("This is an really old method! please d not use it!!")]
-    /// <param name="itemDraft">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Item></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>itemDraft</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<Item> ItemDraft()
     {
         var arguments = new List<ArgumentValue>
@@ -60,10 +63,9 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes customerList GraphQL operation
+    /// Executes the customerList GraphQL operation
     /// </summary>
-    /// <param name="customerList">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<List<Customer>></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerList</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<List<Customer>> CustomerList()
     {
         var arguments = new List<ArgumentValue>
@@ -74,10 +76,9 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes customerNullable GraphQL operation
+    /// Executes the customerNullable GraphQL operation
     /// </summary>
-    /// <param name="customerNullable">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Customer?></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerNullable</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<Customer?> CustomerNullable()
     {
         var arguments = new List<ArgumentValue>
@@ -88,10 +89,9 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes customerListAllNullable GraphQL operation
+    /// Executes the customerListAllNullable GraphQL operation
     /// </summary>
-    /// <param name="customerListAllNullable">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<List<Customer?>?></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerListAllNullable</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<List<Customer?>?> CustomerListAllNullable()
     {
         var arguments = new List<ArgumentValue>
@@ -102,10 +102,9 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes customerListNullable GraphQL operation
+    /// Executes the customerListNullable GraphQL operation
     /// </summary>
-    /// <param name="customerListNullable">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<List<Customer>?></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerListNullable</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<List<Customer>?> CustomerListNullable()
     {
         var arguments = new List<ArgumentValue>
@@ -116,10 +115,9 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes customerListInList GraphQL operation
+    /// Executes the customerListInList GraphQL operation
     /// </summary>
-    /// <param name="customerListInList">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<List<List<Customer>>></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>customerListInList</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<List<List<Customer>>> CustomerListInList()
     {
         var arguments = new List<ArgumentValue>
@@ -130,10 +128,9 @@ public class QueryMethods : IQueryMethods
     }
 
     /// <summary>
-    /// Executes person GraphQL operation
+    /// Executes the person GraphQL operation
     /// </summary>
-    /// <param name="person">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Person></returns>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>person</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<Person> Person()
     {
         var arguments = new List<ArgumentValue>
