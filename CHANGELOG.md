@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The packages declare their MIT license, and `Linq2GraphQL.Client.Subscriptions`,
+  `Linq2GraphQL.Client.AI` and `Linq2GraphQL.Generator` ship a README for their NuGet page, as
+  `Linq2GraphQL.Client` already did.
+
 ## [1.1-prerelease] - 2026-12-21
 
 The minor version moves to 1.1 for the changes below, made since the 1.0 prereleases. Many of
