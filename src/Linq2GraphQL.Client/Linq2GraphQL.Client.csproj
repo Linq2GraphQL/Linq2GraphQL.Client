@@ -13,6 +13,7 @@
         <Copyright>Copyright 2023 (c) Joakim Dangården. All rights reserved.</Copyright>
         <PackageTags>Linq GraphQL Client</PackageTags>
         <PackageIcon>icon.png</PackageIcon>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
 
