@@ -75,6 +75,18 @@
             It saves bandwidth, but is not an allow-list: a server still runs any query a client sends it.
         </li>
     </ul>
+    <p>
+        <code>WithPersistedQuery</code> after <code>Select</code> overrides the client's setting for one query or
+        mutation. Turn it off for a query that runs once, or whose text changes from call to call, such as one
+        built from columns a user picks: each would cost a second request and fill the server's cache for nothing.
+        Turn it on for a large query on a client that leaves persisted queries off. A query written as text takes
+        a <code>usePersistedQuery</code> argument instead.
+    </p>
+    <CodeBlock Code="@PerQueryCSharp"/>
+    <p>
+        In a batch, the queries merged into one request share one hash: an item that turns it off turns it off for
+        the request, and otherwise an item that turns it on turns it on.
+    </p>
     <p>Hot Chocolate needs SHA-256 hashes and a store for the documents:</p>
     <CodeBlock Code="@HotChocolateCSharp"/>
 </section>
@@ -145,6 +157,19 @@
     private const string PersistedCSharp = """
         services.AddStarWarsClient(options =>
             options.PersistedQueries = PersistedQueryMode.Automatic);
+        """;
+
+    private const string PerQueryCSharp = """
+        // Always sent with its text, on a client with PersistedQueries = Automatic
+        var report = await starWarsClient.Query
+            .AllFilms()
+            .Select(e => e.Films.Select(f => new { f.Title, f.Director, f.ReleaseDate }))
+            .WithPersistedQuery(false)
+            .ExecuteAsync();
+
+        // A query written as text
+        var result = await starWarsClient.GraphClient.ExecuteAsync(
+            "{ allFilms { totalCount } }", null, null, usePersistedQuery: false);
         """;
 
     private const string HotChocolateCSharp = """

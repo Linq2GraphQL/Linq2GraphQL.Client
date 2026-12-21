@@ -22,4 +22,11 @@ public class GraphQLRequest
     [JsonPropertyName("extensions")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, object> Extensions { get; set; }
+
+    /// <summary>
+    ///     Whether this request is sent as an automatic persisted query: null follows
+    ///     <see cref="GraphClientOptions.PersistedQueries" />. Not part of the request body.
+    /// </summary>
+    [JsonIgnore]
+    internal bool? UsePersistedQuery { get; set; }
 }

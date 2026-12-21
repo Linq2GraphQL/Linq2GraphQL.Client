@@ -131,7 +131,8 @@ internal static class GraphRequestSender
     private static bool UsesPersistedQuery(GraphClient client, GraphQLRequest graphRequest,
         OperationType? operationType)
     {
-        return client.ClientOptions.PersistedQueries == PersistedQueryMode.Automatic
+        return (graphRequest.UsePersistedQuery
+                ?? client.ClientOptions.PersistedQueries == PersistedQueryMode.Automatic)
                && !string.IsNullOrEmpty(graphRequest.Query)
                && operationType != OperationType.Subscription
                && !PersistedQueriesUnsupported.ContainsKey(BaseAddressKey(client));

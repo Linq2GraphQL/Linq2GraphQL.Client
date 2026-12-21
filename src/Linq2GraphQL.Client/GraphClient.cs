@@ -97,7 +97,7 @@ public class GraphClient
     public Task<GraphResult<JsonElement>> ExecuteAsync(string query, IDictionary<string, object> variables = null,
         CancellationToken cancellationToken = default)
     {
-        return ExecuteAsync(query, variables, null, cancellationToken);
+        return ExecuteAsync(query, variables, null, null, cancellationToken);
     }
 
     /// <inheritdoc cref="ExecuteAsync(string, IDictionary{string, object}, CancellationToken)"/>
@@ -107,9 +107,13 @@ public class GraphClient
     /// The operation to run, sent as the request's <c>operationName</c>; null sends none. It must name an operation
     /// in <paramref name="query"/>: the text is sent as it is.
     /// </param>
+    /// <param name="usePersistedQuery">
+    /// Whether to send the query as an automatic persisted query; null follows
+    /// <see cref="GraphClientOptions.PersistedQueries"/>.
+    /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
     public Task<GraphResult<JsonElement>> ExecuteAsync(string query, IDictionary<string, object> variables,
-        string operationName, CancellationToken cancellationToken = default)
+        string operationName, bool? usePersistedQuery = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
         if (operationName != null)
@@ -121,6 +125,7 @@ public class GraphClient
         {
             Query = query,
             OperationName = operationName,
+            UsePersistedQuery = usePersistedQuery,
             Variables = variables == null ? null : new Dictionary<string, object>(variables)
         };
         return new QueryExecutor<JsonElement>(this).ExecuteDocumentAsync(request, cancellationToken);

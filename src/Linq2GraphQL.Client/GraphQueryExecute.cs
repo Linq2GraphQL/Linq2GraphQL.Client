@@ -15,6 +15,13 @@ public class GraphCursorQueryExecute<T, TResult> : GraphQueryExecute<T, TResult>
         return this;
     }
 
+    /// <inheritdoc cref="GraphQueryExecute{T,TResult}.WithPersistedQuery"/>
+    public new GraphCursorQueryExecute<T, TResult> WithPersistedQuery(bool use = true)
+    {
+        SetPersistedQuery(use);
+        return this;
+    }
+
     public GraphCursorPager<T, TResult> AsPager()
     {
         return new GraphCursorPager<T, TResult>(this);
@@ -37,6 +44,21 @@ public class GraphQueryExecute<T, TResult> : GraphBaseExecute<T, TResult>
     public GraphQueryExecute<T, TResult> WithOperationName(string name)
     {
         SetOperationName(name);
+        return this;
+    }
+
+    /// <summary>
+    /// Sends this operation as an automatic persisted query (<paramref name="use"/> true) or always with its full
+    /// text (false), in place of <see cref="GraphClientOptions.PersistedQueries"/>. Turn it off for a query that runs
+    /// once or whose text changes from call to call, so it does not cost a second request and fill the server's
+    /// cache; turn it on for a large query on a client that leaves persisted queries off. Requests that upload
+    /// files always send their text. In a merged batch, an item that turns it off turns it off for the whole
+    /// request, and otherwise an item that turns it on turns it on.
+    /// </summary>
+    /// <param name="use">Whether to send the operation as a persisted query.</param>
+    public GraphQueryExecute<T, TResult> WithPersistedQuery(bool use = true)
+    {
+        SetPersistedQuery(use);
         return this;
     }
 

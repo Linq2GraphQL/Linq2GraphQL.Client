@@ -318,8 +318,29 @@ internal sealed class GraphBatchBuilder<TClient>(TClient client, GraphBatchOptio
             Query = Utilities.GetOperationText(operationType, name,
                 variables.Select(variable => (variable.Name, variable.GraphType)).ToList(), selections.ToString()),
             OperationName = name,
-            Variables = variables.ToDictionary(variable => variable.Name, variable => variable.Value)
+            Variables = variables.ToDictionary(variable => variable.Name, variable => variable.Value),
+            UsePersistedQuery = PersistedQueryChoice(chunk)
         };
+    }
+
+    /// <summary>
+    /// The items' <c>WithPersistedQuery</c> choices for one request: off if any item turns it off, else on if any
+    /// turns it on, else null to follow the client.
+    /// </summary>
+    private static bool? PersistedQueryChoice(IReadOnlyList<GraphBatchItem> chunk)
+    {
+        bool? choice = null;
+        foreach (var item in chunk)
+        {
+            if (item.PersistedQuery == false)
+            {
+                return false;
+            }
+
+            choice ??= item.PersistedQuery;
+        }
+
+        return choice;
     }
 
     private static async Task<BatchEnvelope> SendAsync(GraphClient graphClient, GraphQLRequest graphRequest,

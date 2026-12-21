@@ -179,4 +179,102 @@ public class PersistedQueryTests : IDisposable
 
         Assert.Equal(2, hookCalls);
     }
+
+    [Fact]
+    public async Task WithPersistedQueryFalse_SendsTheText_OnAnAutomaticClient()
+    {
+        var client = server.CreateClient(Automatic);
+
+        await client.Query.Hello("A").Select().WithPersistedQuery(false).ExecuteAsync();
+        var result = await client.Query.Hello("B").Select().WithPersistedQuery(false).ExecuteAsync();
+
+        Assert.Equal("Hello, B!", result);
+        Assert.Equal(2, server.Recorder.Requests.Count);
+        Assert.All(server.Recorder.Requests, request =>
+        {
+            Assert.NotNull(request.Query);
+            Assert.Null(request.PersistedQueryHash);
+        });
+    }
+
+    [Fact]
+    public async Task WithPersistedQuery_SendsTheHash_OnAClientThatHasItOff()
+    {
+        var client = server.CreateClient();
+
+        await client.Query.Hello("A").Select().WithPersistedQuery().ExecuteAsync();
+        await client.Query.Hello("B").Select().WithPersistedQuery().ExecuteAsync();
+        await client.Query.Hello("C").Select().ExecuteAsync();
+
+        var requests = server.Recorder.Requests;
+        Assert.Equal(4, requests.Count);
+        Assert.Null(requests[0].Query);
+        Assert.NotNull(requests[1].Query);
+        Assert.Null(requests[2].Query);
+        Assert.NotNull(requests[2].PersistedQueryHash);
+        Assert.NotNull(requests[3].Query);
+        Assert.Null(requests[3].PersistedQueryHash);
+    }
+
+    [Fact]
+    public async Task WithPersistedQuery_OnACursorQuery_KeepsTheCursorType()
+    {
+        var pager = server.CreateClient(Automatic).Query.Orders(first: 2).Include(e => e.Nodes).Select()
+            .WithPersistedQuery(false).AsPager();
+
+        await pager.NextPageAsync();
+
+        var request = Assert.Single(server.Recorder.Requests);
+        Assert.Null(request.PersistedQueryHash);
+    }
+
+    [Fact]
+    public async Task ExecuteAsyncWithText_UsePersistedQueryOverridesTheClient()
+    {
+        var off = server.CreateClient(Automatic);
+        await off.GraphClient.ExecuteAsync("{ hello }", null, null, usePersistedQuery: false);
+
+        var request = Assert.Single(server.Recorder.Requests);
+        Assert.NotNull(request.Query);
+        Assert.Null(request.PersistedQueryHash);
+
+        // Other text than above: Hot Chocolate caches every document it runs by its hash, so it knows "{ hello }".
+        var on = server.CreateClient();
+        await on.GraphClient.ExecuteAsync($"{{ hello(name: \"{Guid.NewGuid():N}\") }}", null, null,
+            usePersistedQuery: true);
+
+        Assert.Equal(3, server.Recorder.Requests.Count);
+        Assert.Null(server.Recorder.Requests[1].Query);
+        Assert.NotNull(server.Recorder.Requests[1].PersistedQueryHash);
+    }
+
+    [Fact]
+    public async Task Batch_AnItemThatTurnsItOff_TurnsItOffForTheRequest()
+    {
+        var client = server.CreateClient(Automatic);
+
+        await client.CreateBatch()
+            .Query(c => c.Query.Hello("A").Select().WithPersistedQuery(false).OnResult(_ => { }))
+            .Query(c => c.Query.Hello("B").Select().WithPersistedQuery().OnResult(_ => { }))
+            .ExecuteAsync();
+
+        var request = Assert.Single(server.Recorder.Requests);
+        Assert.NotNull(request.Query);
+        Assert.Null(request.PersistedQueryHash);
+    }
+
+    [Fact]
+    public async Task Batch_AnItemThatTurnsItOn_TurnsItOnForTheRequest()
+    {
+        var client = server.CreateClient();
+
+        await client.CreateBatch()
+            .Query(c => c.Query.Hello("A").Select().OnResult(_ => { }))
+            .Query(c => c.Query.Hello("B").Select().WithPersistedQuery().OnResult(_ => { }))
+            .ExecuteAsync();
+
+        Assert.Equal(2, server.Recorder.Requests.Count);
+        Assert.Null(server.Recorder.Requests[0].Query);
+        Assert.NotNull(server.Recorder.Requests[0].PersistedQueryHash);
+    }
 }

@@ -27,6 +27,9 @@ public abstract class GraphBatchItem : IGraphBatchSlot
     /// <summary>The name set on the query with <c>WithOperationName</c>, or null.</summary>
     internal abstract string OperationName { get; }
 
+    /// <summary>The choice set on the query with <c>WithPersistedQuery</c>, or null.</summary>
+    internal abstract bool? PersistedQuery { get; }
+
     internal abstract Task InitializeAsync(CancellationToken cancellationToken);
 
     internal abstract string GetSelectionText();
@@ -61,6 +64,8 @@ internal sealed class QueryBatchItem<T, TResult>(GraphQueryExecute<T, TResult> q
     internal override string RootField => query.QueryNode.Name;
 
     internal override string OperationName => query.OperationName;
+
+    internal override bool? PersistedQuery => query.PersistedQuery;
 
     internal override Task InitializeAsync(CancellationToken cancellationToken)
     {
