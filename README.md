@@ -340,23 +340,37 @@ try
 }
 catch (GraphQueryExecutionException ex)
 {
-    foreach (var error in ex.Errors)
-    {
-        Console.WriteLine($"Error: {error.Message}");
-        Console.WriteLine($"Code: {error.ErrorCode}");
-    }
+    // Operation 'Customer' failed: Customer not found (path: customer, code: NOT_FOUND)
+    Console.WriteLine(ex.Message);
+    if (ex.ErrorCode == GraphErrorCode.Authentication) { /* sign in again */ }
 }
 catch (GraphQueryRequestException ex)
 {
-    Console.WriteLine($"HTTP error: {ex.Message}");
+    // The GraphQL server at https://.../graphql/ answered 503 ServiceUnavailable. Body: ...
+    Console.WriteLine($"HTTP {(int?)ex.StatusCode} from {ex.RequestUri}: {ex.ResponseBody}");
 }
 ```
 
-`GraphQueryExecutionException` provides:
-- **Errors** — list of `GraphQueryError` with `Message`, `Locations`, `Path`, `Extensions`
-- **ErrorCode** — classified error code (Authentication, Forbidden, Validation, BadRequest, etc.)
-- **Extensions** — full error extensions from the server (custom codes, status codes, etc.)
+The message of `GraphQueryExecutionException` names the operation and gives each error's path and code
+(up to five errors). It provides:
+- **Errors** — list of `GraphQueryError` with `Message`, `Locations`, `Path`, `Extensions` and a classified `ErrorCode`; `ToString()` describes an error the way the message does
+- **ErrorCode** — the first classified error code among the errors (Authentication, Forbidden, Validation, BadRequest, etc.), or `Unknown`
+- **OperationName** — the name of the operation that failed, read from the query text
 - **GraphQLQuery** / **GraphQLVariables** — the request that caused the error
+
+`GraphQueryRequestException` is thrown when the server answers without a GraphQL response (an HTTP error
+with a body that is not GraphQL). Its message names the server address and the status, adds a hint for
+common statuses (401, 403, 404, 429...) and, for an HTML error page, gives the page title instead of the
+markup. It provides:
+- **StatusCode** — the HTTP status, or null when no response arrived
+- **ResponseBody** — the response body as text (at most 64 KB)
+- **RequestUri** — the address the request was sent to
+- **GraphQLQuery** / **GraphQLVariables** — the request that failed
+
+A response value that does not fit its C# type (for example an enum value the server added after the
+client was generated) throws a `JsonException` whose `Path` is the value's path in the response, such as
+`$.data.customers.status`. Its message names the type and, for an unknown enum value, the values the enum
+has: regenerating the client fixes it.
 
 ## Result API (No Throw)
 
@@ -388,7 +402,7 @@ if (result.HasData)
 - **Errors** — list of `GraphQueryError`
 - **Extensions** — response-level extensions from the server
 - **HasErrors** / **HasData** — quick checks
-- **EnsureNoErrors()** — throws if errors exist (opt-in to throwing)
+- **EnsureNoErrors()** — throws `GraphQueryExecutionException`, with the query and variables, if errors exist (opt-in to throwing)
 
 ## Error Codes
 

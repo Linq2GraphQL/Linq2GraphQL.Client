@@ -33,6 +33,16 @@
                 <td>After <code>HttpClient.Timeout</code>, with a <code>TimeoutException</code> as the inner exception, the way <code>HttpClient</code> reports it.</td>
             </tr>
             <tr>
+                <td>A value in the response doesn't fit its C# type</td>
+                <td><code>JsonException</code></td>
+                <td>While the response is read, for example an enum value the client doesn't know. See <a href="error-handling#data">below</a>.</td>
+            </tr>
+            <tr>
+                <td>The client is set up wrong</td>
+                <td><code>ArgumentException</code></td>
+                <td>When the client is created, if the <code>HttpClient</code> has no <code>BaseAddress</code> or one that isn't http or https.</td>
+            </tr>
+            <tr>
                 <td>An expression can't become GraphQL</td>
                 <td><code>GraphQueryTranslationException</code></td>
                 <td>While the query is built, before anything is sent.</td>
@@ -53,10 +63,16 @@
     <CodeBlock Title="Output" Language="text" Code="@ThrowOutput"/>
     <p><code>GraphQueryExecutionException</code> carries:</p>
     <ul>
-        <li><code>Errors</code>: every error the server returned, each with <code>Message</code>, <code>Locations</code>, <code>Path</code>, <code>Extensions</code> and a classified <code>ErrorCode</code>.</li>
+        <li><code>Errors</code>: every error the server returned, each with <code>Message</code>, <code>Locations</code>, <code>Path</code>, <code>Extensions</code> and a classified <code>ErrorCode</code>. <code>ToString()</code> describes an error the way the exception message does.</li>
+        <li><code>ErrorCode</code>: the first classified code among the errors, or <code>Unknown</code> (see <a href="error-handling#error-codes">error codes</a>).</li>
+        <li><code>OperationName</code>: the name of the operation that failed, read from the query text; null for an anonymous one.</li>
         <li><code>GraphQLQuery</code> and <code>GraphQLVariables</code>: the request that caused the errors, for logging.</li>
     </ul>
-    <p>The exception message is the first error's message, so a log line is useful without unpacking <code>Errors</code>.</p>
+    <p>
+        The exception message names the operation and gives each error's message with its path and code, or its
+        line and column when it has no path, so a log line is useful without unpacking <code>Errors</code>. With
+        several errors it lists the first five and says how many more there are.
+    </p>
 </section>
 
 <section class="doc-section">
@@ -71,7 +87,7 @@
         <li><code>Data</code>: the result, which can be present even when there are errors.</li>
         <li><code>Errors</code> and <code>Extensions</code>: the errors and the response-level extensions from the server.</li>
         <li><code>HasErrors</code> and <code>HasData</code>.</li>
-        <li><code>EnsureNoErrors()</code>, which throws <code>GraphQueryExecutionException</code> if there are errors, for when you decide to throw after all.</li>
+        <li><code>EnsureNoErrors()</code>, which throws <code>GraphQueryExecutionException</code> if there are errors, for when you decide to throw after all. The exception carries the query and variables of the request.</li>
     </ul>
     <p>
         Only GraphQL errors end up in the result. A failed HTTP request still throws
@@ -91,7 +107,8 @@
         Servers put a machine-readable code in each error's <code>extensions.code</code>, but they don't agree on
         the values. <code>GraphQueryError.ErrorCode</code> maps the codes of Apollo, the GraphQL over HTTP
         conventions and HotChocolate onto one <code>GraphErrorCode</code> enum, so you can branch on it without
-        knowing which server you talk to:
+        knowing which server you talk to. <code>GraphQueryExecutionException.ErrorCode</code> gives the first
+        classified code among its errors, for the common case of one error:
     </p>
     <CodeBlock Code="@CodesCSharp"/>
     <div class="table-responsive">
@@ -127,10 +144,18 @@
     <h2 id="request-failures">Request failures</h2>
     <p>
         When the server answers with a non-success status code and a body that isn't a GraphQL response, the
-        client throws <code>GraphQueryRequestException</code>. Its message holds the status code and the start of
-        the response body (up to 4096 characters), and like the execution exception it carries
-        <code>GraphQLQuery</code> and <code>GraphQLVariables</code>:
+        client throws <code>GraphQueryRequestException</code>. Its message names the server address and the status,
+        adds a hint for common statuses (401 and 403: check the credentials; 404 and 405: check the
+        <code>BaseAddress</code>; 413; 429) and holds the start of the body. When the body is an HTML page, from a
+        proxy, a gateway or a wrong address, the message says so and gives the page title instead of the markup.
+        It carries:
     </p>
+    <ul>
+        <li><code>StatusCode</code>: the HTTP status, or null when no response arrived (a subscription whose connection failed).</li>
+        <li><code>ResponseBody</code>: the body as text, at most 64 KB of it.</li>
+        <li><code>RequestUri</code>: the address the request went to.</li>
+        <li><code>GraphQLQuery</code> and <code>GraphQLVariables</code>: the request that failed.</li>
+    </ul>
     <CodeBlock Code="@RequestCSharp"/>
     <p>
         A non-success answer whose body is a GraphQL response is read as one instead: its errors are thrown as
@@ -144,6 +169,18 @@
         <code>AddStandardResilienceHandler()</code> on the builder <code>WithHttpClient</code> returns. Be careful
         with retrying mutations: a request that timed out may still have been carried out.
     </p>
+</section>
+
+<section class="doc-section">
+    <h2 id="data">Response values that don't fit</h2>
+    <p>
+        When a value in <code>data</code> can't be read as the C# type the client expects, reading the response
+        throws a <code>JsonException</code>. Its <code>Path</code> is the value's path in the response, and its
+        message names the type it was read as. The usual cause is a server whose schema changed after the client
+        was generated, such as an enum that gained a value:
+    </p>
+    <CodeBlock Language="text" Code="@DataOutput"/>
+    <p>Regenerating the client fixes it.</p>
 </section>
 
 <section class="doc-section">
@@ -188,7 +225,7 @@
         """;
 
     private const string ThrowOutput = """
-        No entry in local cache for https://www.swapi.tech/api/films/99 - Check Errors property for details
+        Operation 'Film' failed: No entry in local cache for https://www.swapi.tech/api/films/99 (path: film)
         No entry in local cache for https://www.swapi.tech/api/films/99 (path: film, code: Unknown)
         """;
 
@@ -214,10 +251,15 @@
         """;
 
     private const string CodesCSharp = """
-        catch (GraphQueryExecutionException ex)
-            when (ex.Errors.Any(e => e.ErrorCode == GraphErrorCode.Authentication))
+        catch (GraphQueryExecutionException ex) when (ex.ErrorCode == GraphErrorCode.Authentication)
         {
             // Sign in again
+        }
+
+        // Or, when any of several errors counts:
+        catch (GraphQueryExecutionException ex)
+            when (ex.Errors.Any(e => e.ErrorCode == GraphErrorCode.Forbidden))
+        {
         }
         """;
 
@@ -228,9 +270,21 @@
         }
         catch (GraphQueryRequestException ex)
         {
-            // Http error! Status code NotFound Error: <!DOCTYPE html>...
-            logger.LogError(ex, "Request failed: {Query}", ex.GraphQLQuery);
+            // The GraphQL server at https://example.com/graphql answered 404 NotFound with an HTML page, not a
+            // GraphQL response: the address may be wrong, or a proxy or gateway answered in place of the server.
+            // Check that the HttpClient's BaseAddress is the GraphQL endpoint. Page title: 'Not Found'.
+            logger.LogError(ex, "Request to {Uri} failed with {Status}", ex.RequestUri, ex.StatusCode);
+
+            if (ex.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                // back off
+            }
         }
+        """;
+
+    private const string DataOutput = """
+        Could not read the response at $.data.customers[0].status as List<Customer>: 'ARCHIVED' is not a value of
+        enum CustomerStatus (it has ACTIVE, BLOCKED). If the server's schema has changed, regenerate the client.
         """;
 
     private const string RawCSharp = """
