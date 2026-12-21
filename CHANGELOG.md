@@ -7,6 +7,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Operation names.** Every operation is named after its root field, in the query text
+  (`query Orders(...)`) and as the request's `operationName`, so server logs and tracing tools
+  can group requests. `WithOperationName("Name")` after `Select` names one query, mutation or
+  subscription; `GraphClientOptions.OperationNameProvider` names every operation of a client;
+  `GraphClientOptions.OperationNames = OperationNaming.None` sends them unnamed, as before. A
+  merged batch is named `Batch` followed by its root fields (at most 64 characters), and safe
+  mode's schema query is named `IntrospectionQuery`. Text queries get a new overload,
+  `GraphClient.ExecuteAsync(query, variables, operationName, usePersistedQuery, cancellationToken)`.
+  A name that is not a valid GraphQL name throws `ArgumentException` straight away.
+- **Automatic persisted queries**, off by default
+  (`GraphClientOptions.PersistedQueries = PersistedQueryMode.Automatic`). A request first sends
+  the SHA-256 hash of its query text and sends the text only when the server answers that it
+  does not know the hash (the Apollo protocol, which Hot Chocolate, Apollo Server and
+  graphql-java support). A server that answers that it has no support gets the full text, and the
+  client stops sending hashes to that base address for the rest of the process. Queries,
+  mutations, batches and text queries use it; subscriptions and uploads always send the text.
+  `WithPersistedQuery(bool)` overrides the setting for one operation, and text queries take
+  `usePersistedQuery`. In a merged batch, an item that turns it off turns it off for the
+  request; otherwise an item that turns it on turns it on.
+- **GET requests** (`GraphClientOptions.QueryHttpMethod`). `GraphHttpMethod.Get` sends queries as
+  GET, with the request in the URL, so HTTP caches can keep the responses;
+  `GraphHttpMethod.GetForPersistedQueries` uses GET only for the hash-only request of a persisted
+  query. Mutations, subscriptions and uploads are always POST, and a request whose URL would be
+  longer than `GraphClientOptions.MaxGetUrlLength` (default 2048) is sent as POST. The variables
+  end up in the URL, where server and proxy logs keep them.
+- **File uploads.** The generator maps the `Upload` scalar to the new `GraphFile`
+  (`GraphFile.FromStream`, `FromBytes`, `FromPath`). A request whose variables hold a
+  `GraphFile`, anywhere in them, is sent as a multipart request under the GraphQL multipart
+  request spec, with the `GraphQL-preflight: 1` header Hot Chocolate requires. A stream passed to
+  `FromStream` is read once and not disposed. Starting a subscription with a file throws
+  `NotSupportedException`.
+- **`@oneOf` input objects.** The generator reads `isOneOf` from introspection, and `@oneOf` from
+  SDL schema files. A `@oneOf` input class gets a `FromX(...)` factory method per field, and its
+  setters throw `InvalidOperationException` when a second field is set or a field is set to
+  null; sending one with no field set throws too. A server that rejects `isOneOf` in the
+  introspection query is asked again without it, and its inputs are generated as before.
+
 - **Source generated JSON metadata, opt in** (`--json-context`, `-jc`, or `"jsonContext": true` in the
   settings file). The generator writes `Client/<ClientName>JsonContext.cs`, a System.Text.Json
   `JsonSerializerContext` for every output type and every operation result type. The client gives it to
@@ -74,6 +111,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 Behaviour changes that callers may notice. None of them changes a public signature.
+
+- **Every request carries an operation name.** The query text and the request body change on
+  the wire (`query Hello{ ... }` instead of `query{ ... }`, plus `operationName`). Servers
+  ignore the name unless they use it, but one that only accepts documents it already knows by
+  hash rejects the new text: set `GraphClientOptions.OperationNames = OperationNaming.None` to
+  keep sending unnamed operations.
+- **Requests send an `Accept` header**: `application/graphql-response+json,
+  application/json;q=0.9`, the media types of the GraphQL-over-HTTP spec. It is not sent when
+  the `HttpClient`'s `DefaultRequestHeaders.Accept` is set. A server that knows the first type
+  answers a request it rejects (an unknown field, say) with a 4xx status and a GraphQL body,
+  which the client reads as GraphQL errors, the same as a 200.
+- **The `Upload` scalar is generated as `GraphFile`.** A client regenerated from a schema with
+  an `Upload` scalar no longer gets an `Upload` class, and its arguments and input fields take
+  `GraphFile`. To keep the old class, map the scalar to null in the settings file:
+  `"scalarMappings": { "Upload": null }`.
+- **Regenerated `@oneOf` inputs check their fields.** Code that set two fields of one, or set
+  one to null, now throws `InvalidOperationException` where the server used to reject the
+  request.
 
 - **`GraphClient.SerializerOptions` is now a shared, frozen instance.** All clients of one
   generated client type use one `JsonSerializerOptions`; post-construction mutation of the
