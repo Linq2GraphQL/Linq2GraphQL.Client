@@ -862,11 +862,12 @@ pre {
     position: relative;
     max-width: 1240px;
     margin: 0 auto;
-    padding: 80px 24px 64px;
+    padding: 56px 24px 64px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
     gap: 56px;
-    align-items: center;
+    /* Top, not center: the code column is taller, and centering left white space above the heading. */
+    align-items: start;
 }
 
 .landing-eyebrow {
