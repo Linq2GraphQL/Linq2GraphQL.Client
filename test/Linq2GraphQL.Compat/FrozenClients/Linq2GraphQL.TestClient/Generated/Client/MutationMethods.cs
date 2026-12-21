@@ -5,6 +5,11 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using Linq2GraphQL.Client;
@@ -28,10 +33,10 @@ public class MutationMethods : IMutationMethods
     }
 
     /// <summary>
-    /// Executes setName GraphQL operation
+    /// Executes the setName GraphQL operation
     /// </summary>
-    /// <param name="setName">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<string></returns>
+    /// <param name="name"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>setName</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<string> SetName(string name = null)
     {
         var arguments = new List<ArgumentValue>
@@ -43,10 +48,10 @@ public class MutationMethods : IMutationMethods
     }
 
     /// <summary>
-    /// Executes addCustomer GraphQL operation
+    /// Executes the addCustomer GraphQL operation
     /// </summary>
-    /// <param name="addCustomer">The operation parameters</param>
-    /// <returns>GraphQL query result of type GraphQuery<Customer></returns>
+    /// <param name="customer"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>addCustomer</c> field. Nothing is sent until it is executed.</returns>
     public GraphQuery<Customer> AddCustomer(CustomerInput customer = null)
     {
         var arguments = new List<ArgumentValue>
@@ -55,6 +60,66 @@ public class MutationMethods : IMutationMethods
         };
 
         return new GraphQuery<Customer>(client, "addCustomer", OperationType.Mutation, arguments);
+    }
+
+    /// <summary>
+    /// Executes the uploadFile GraphQL operation
+    /// </summary>
+    /// <param name="file"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>uploadFile</c> field. Nothing is sent until it is executed.</returns>
+    public GraphQuery<UploadedFile> UploadFile(GraphFile file = null)
+    {
+        var arguments = new List<ArgumentValue>
+        {
+            new("file", "Upload", file),
+        };
+
+        return new GraphQuery<UploadedFile>(client, "uploadFile", OperationType.Mutation, arguments);
+    }
+
+    /// <summary>
+    /// Executes the uploadFiles GraphQL operation
+    /// </summary>
+    /// <param name="files"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>uploadFiles</c> field. Nothing is sent until it is executed.</returns>
+    public GraphQuery<List<UploadedFile>> UploadFiles(List<GraphFile> files = null)
+    {
+        var arguments = new List<ArgumentValue>
+        {
+            new("files", "[Upload]", files),
+        };
+
+        return new GraphQuery<List<UploadedFile>>(client, "uploadFiles", OperationType.Mutation, arguments);
+    }
+
+    /// <summary>
+    /// Executes the uploadAttachments GraphQL operation
+    /// </summary>
+    /// <param name="input"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>uploadAttachments</c> field. Nothing is sent until it is executed.</returns>
+    public GraphQuery<List<UploadedFile>> UploadAttachments(AttachmentsInput input = null)
+    {
+        var arguments = new List<ArgumentValue>
+        {
+            new("input", "AttachmentsInput", input),
+        };
+
+        return new GraphQuery<List<UploadedFile>>(client, "uploadAttachments", OperationType.Mutation, arguments);
+    }
+
+    /// <summary>
+    /// Executes the describePet GraphQL operation
+    /// </summary>
+    /// <param name="pet"></param>
+    /// <returns>A <see cref="GraphQuery{T}"/> for the <c>describePet</c> field. Nothing is sent until it is executed.</returns>
+    public GraphQuery<string> DescribePet(PetInput pet = null)
+    {
+        var arguments = new List<ArgumentValue>
+        {
+            new("pet", "PetInput", pet),
+        };
+
+        return new GraphQuery<string>(client, "describePet", OperationType.Mutation, arguments);
     }
 
 }

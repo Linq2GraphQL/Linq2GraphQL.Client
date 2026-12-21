@@ -5,6 +5,13 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using Linq2GraphQL.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -73,7 +80,7 @@ public class SampleNullableClient : ISampleNullableClient, IGraphClientSource<Sa
 
     /// <summary>
     /// The underlying client, for example to execute a query written as GraphQL text with
-    /// <see cref="Linq2GraphQL.Client.GraphClient.ExecuteAsync"/>.
+    /// <see cref="Linq2GraphQL.Client.GraphClient.ExecuteAsync(string, System.Collections.Generic.IDictionary{string, object}, System.Threading.CancellationToken)"/>.
     /// </summary>
     public GraphClient GraphClient => client;
 

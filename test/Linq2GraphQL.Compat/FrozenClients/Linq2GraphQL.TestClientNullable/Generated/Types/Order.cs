@@ -5,6 +5,11 @@
 // Url: https://linq2graphql.com
 //---------------------------------------------------------------------
 
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
@@ -36,6 +41,17 @@ public static class OrderExtensions
         return order.GetMethodValue<Address>("orderAddress", addressType);
     }
 
+    [GraphQLMember("lines")]
+    public static List<OrderLine> Lines(this Order  order, [GraphQLArgument("where", "OrderLineFilterInput")] OrderLineFilterInput? where = null)
+    {
+        if (where == null)
+        {
+            return order.Lines;
+        }
+
+        return order.GetMethodValue<List<OrderLine>>("lines", where);
+    }
+
 }
 
 public partial class Order : GraphQLTypeBase
@@ -45,19 +61,31 @@ public partial class Order : GraphQLTypeBase
     /// Do not use in Query, only to retrive result
     /// </summary>
     [Obsolete("This method should not be used anymore")]
-    public string? MyGradeMethod => _myGradeMethod.Value(() => GetFirstMethodValue<string?>("myGradeMethod"));
+    public string? MyGradeMethod
+    {
+        get => _myGradeMethod.Value(() => GetFirstMethodValue<string?>("myGradeMethod"));
+        set => _myGradeMethod.Set(value);
+    }
 
     private LazyProperty<string> _orderHello = new();
     /// <summary>
     /// Do not use in Query, only to retrive result
     /// </summary>
-    public string OrderHello => _orderHello.Value(() => GetFirstMethodValue<string>("orderHello"));
+    public string OrderHello
+    {
+        get => _orderHello.Value(() => GetFirstMethodValue<string>("orderHello"));
+        set => _orderHello.Set(value);
+    }
 
     private LazyProperty<Address> _orderAddress = new();
     /// <summary>
     /// Do not use in Query, only to retrive result
     /// </summary>
-    public Address OrderAddress => _orderAddress.Value(() => GetFirstMethodValue<Address>("orderAddress"));
+    public Address OrderAddress
+    {
+        get => _orderAddress.Value(() => GetFirstMethodValue<Address>("orderAddress"));
+        set => _orderAddress.Set(value);
+    }
 
     [GraphQLMember("orderId")]
     [JsonPropertyName("orderId")]
@@ -83,9 +111,18 @@ public partial class Order : GraphQLTypeBase
     [JsonPropertyName("orderDay")]
     public DateOnly OrderDay { get; set; }
 
+    private LazyProperty<List<OrderLine>> _lines = new();
+    /// <summary>
+    /// Selects the field without arguments; use the Lines(...) method to pass them.
+    /// Reading it after a query that passed arguments returns the first result.
+    /// </summary>
     [GraphQLMember("lines")]
     [JsonPropertyName("lines")]
-    public List<OrderLine> Lines { get; set; }
+    public List<OrderLine> Lines
+    {
+        get => _lines.Value(() => GetFirstMethodValue<List<OrderLine>>("lines"));
+        set => _lines.Set(value);
+    }
 
     [GraphQLMember("entryTime")]
     [JsonPropertyName("entryTime")]
