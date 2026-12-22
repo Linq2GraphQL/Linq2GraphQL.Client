@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Text;
 using Linq2GraphQL.Client;
 using Linq2GraphQL.TestClient;
@@ -162,8 +162,14 @@ public class ExpressionParserTests
     {
         var tree = Parse((OrdersConnection e) => e.Nodes.Select(n => n.OrderAddress(AddressType.Delivery)));
 
-        tree.ShouldStartWith("nodes\nnodes.orderAddress_");
-        tree.ShouldEndWith("*");
+        tree.ShouldBe("nodes\nnodes.orderAddress_args*");
+    }
+
+    [Fact]
+    public void GraphMethod_AliasDoesNotDependOnTheArgumentValues()
+    {
+        Parse((OrdersConnection e) => e.Nodes.Select(n => n.OrderHello("Jocke", 1)))
+            .ShouldBe(Parse((OrdersConnection e) => e.Nodes.Select(n => n.OrderHello("Kalle", 2))));
     }
 
     [Fact]
@@ -177,6 +183,8 @@ public class ExpressionParserTests
 
         tree.Split('\n').Length.ShouldBe(3);
         tree.ShouldNotContain("orderAddress*");
+        tree.ShouldContain("orderAddress" + Utilities.GetArgumentsId([AddressType.Delivery]));
+        tree.ShouldContain("orderAddress" + Utilities.GetArgumentsId([AddressType.Invoice]));
     }
 
     [Fact]

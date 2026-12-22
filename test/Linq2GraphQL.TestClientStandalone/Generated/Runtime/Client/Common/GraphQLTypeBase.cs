@@ -26,7 +26,12 @@ namespace Linq2GraphQL.TestClientStandalone.Runtime.Common
         {
             var id = Utilities.GetArgumentsId(arguments);
 
-            if (__AdditionalProperties?.TryGetValue(methodName + id, out var value) != true)
+            // A field selected once with arguments is under the stable alias; the alias derived from the values
+            // is used only where the same field was selected more than once.
+            JsonElement value = default;
+            if (__AdditionalProperties == null ||
+                (!__AdditionalProperties.TryGetValue(methodName + id, out value) &&
+                 (id == null || !__AdditionalProperties.TryGetValue(methodName + Utilities.StableArgumentsSuffix, out value))))
             {
                 return default;
             }

@@ -5,8 +5,8 @@ b2:orders(first:$b2_first_1_1 )
 {
 nodes
   {
-    orderHello_5ff28576c49a8f8f:orderHello(name:$b2_name_3_1 first:$b2_first_3_1 )
-orderAddress_36cad6e5eedd8675:orderAddress(addressType:$b2_addressType_3_2 )
+    orderHello_args:orderHello(name:$b2_name_3_1 first:$b2_first_3_1 )
+orderAddress_args:orderAddress(addressType:$b2_addressType_3_2 )
     {
       name
       street
