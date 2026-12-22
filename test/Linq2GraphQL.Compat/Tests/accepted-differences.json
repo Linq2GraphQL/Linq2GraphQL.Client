@@ -1,6 +1,1 @@
-{
-  "Customers_ExtensionFieldWithArgument": "A field selected once with arguments is aliased <field>_args instead of with a hash of its argument values, so the query text (and its persisted-query hash) no longer changes with the values. Results are unchanged.",
-  "Orders_ArgumentOnNestedField": "A field selected once with arguments is aliased <field>_args instead of with a hash of its argument values, so the query text (and its persisted-query hash) no longer changes with the values. Results are unchanged.",
-  "Orders_SameArgumentNameAtTwoLevels": "A field selected once with arguments is aliased <field>_args instead of with a hash of its argument values, so the query text (and its persisted-query hash) no longer changes with the values. Results are unchanged.",
-  "Request_Text": "A field selected once with arguments is aliased <field>_args instead of with a hash of its argument values, so the query text (and its persisted-query hash) no longer changes with the values. Results are unchanged."
-}
+{}
