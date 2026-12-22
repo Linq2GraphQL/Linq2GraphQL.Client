@@ -45,7 +45,27 @@ public class QueryNode
 
     public bool InterfaceProperty { get; internal set; }
     public string Name { get; internal set; }
-    public string Alias { get; internal set; }
+    /// <summary>
+    ///     The response key this node is selected under, or null when it is selected under its name. A field
+    ///     with arguments gets <see cref="Utilities.StableArgumentsSuffix"/>, which leaves the query text the
+    ///     same whatever the argument values are, so the document's hash (persisted queries) stays the same
+    ///     too. Only when siblings select the same field with other arguments does each get the suffix
+    ///     derived from its values, which <see cref="Common.GraphQLTypeBase.GetMethodValue{T}"/> recomputes.
+    /// </summary>
+    public string Alias
+    {
+        get
+        {
+            if (argumentHashCodeId == null)
+            {
+                return null;
+            }
+
+            var sharesField = Parent != null && Parent.ChildNodes.Any(e =>
+                !ReferenceEquals(e, this) && e.Name == Name && e.argumentHashCodeId != null);
+            return Name + (sharesField ? argumentHashCodeId : Utilities.StableArgumentsSuffix);
+        }
+    }
 
     public MemberInfo Member { get; internal set; }
     public List<QueryNode> ChildNodes { get; internal set; } = new();
@@ -69,10 +89,6 @@ public class QueryNode
     private void SetArgumentHashCodeId()
     {
         argumentHashCodeId = Utilities.GetArgumentsId(Arguments?.Select(e => e.Value));
-        if (argumentHashCodeId != null)
-        {
-            Alias = Name + argumentHashCodeId;
-        }
     }
 
 

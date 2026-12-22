@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Linq2GraphQL.Client;
+using Linq2GraphQL.TestClient;
 
 namespace Linq2GraphQL.Tests.Http;
 
@@ -52,6 +53,26 @@ public class PersistedQueryTests : IDisposable
         Assert.Equal(3, server.Recorder.Requests.Count);
         Assert.Null(last.Query);
         Assert.NotNull(last.PersistedQueryHash);
+    }
+
+    [Fact]
+    public async Task NestedFieldArguments_DoNotChangeTheHash()
+    {
+        var client = server.CreateClient(Automatic);
+        var first = await client.Query.Orders(1)
+            .Select(e => e.Nodes.Select(n => n.OrderHello("Jocke", 1)))
+            .ExecuteAsync();
+
+        var second = await client.Query.Orders(1)
+            .Select(e => e.Nodes.Select(n => n.OrderHello("Kalle", 2)))
+            .ExecuteAsync();
+
+        Assert.Equal("Hello, Jocke [1]", first.Single());
+        Assert.Equal("Hello, Kalle [2]", second.Single());
+        var requests = server.Recorder.Requests;
+        Assert.Equal(3, requests.Count);
+        Assert.Null(requests[2].Query);
+        Assert.Equal(requests[0].PersistedQueryHash, requests[2].PersistedQueryHash);
     }
 
     [Fact]

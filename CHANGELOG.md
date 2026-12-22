@@ -11,6 +11,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Linq2GraphQL.Client.AI` and `Linq2GraphQL.Generator` ship a README for their NuGet page, as
   `Linq2GraphQL.Client` already did.
 
+### Changed
+
+- A field selected once with arguments is aliased `<field>_args` instead of with a hash of its
+  argument values, so the query text, and with it the persisted-query hash, stays the same when
+  only the values change. Automatic persisted queries now store one document per query shape
+  rather than one per set of values. The value hash is still used where the same field is selected
+  more than once with different arguments.
+
 ## [1.1-prerelease] - 2026-12-21
 
 The minor version moves to 1.1 for the changes below, made since the 1.0 prereleases. Many of

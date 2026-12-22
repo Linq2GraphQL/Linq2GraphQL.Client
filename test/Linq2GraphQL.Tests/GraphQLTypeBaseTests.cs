@@ -59,6 +59,33 @@ public class GraphQLTypeBaseTests
     }
 
     [Fact]
+    public void GetMethodValue_ReadsAFieldSelectedOnceUnderTheStableAlias()
+    {
+        var instance = new TestType();
+        instance.__AdditionalProperties = new Dictionary<string, JsonElement>
+        {
+            ["orders_args"] = JsonSerializer.SerializeToElement(55)
+        };
+
+        Assert.Equal(55, instance.GetMethodValue<int>("orders", 5));
+        Assert.Equal(0, instance.GetMethodValue<int>("orders"));
+        Assert.Equal(55, instance.GetFirstMethodValue<int>("orders"));
+    }
+
+    [Fact]
+    public void GetMethodValue_PrefersTheAliasOfItsValues()
+    {
+        var instance = new TestType();
+        instance.__AdditionalProperties = new Dictionary<string, JsonElement>
+        {
+            [$"orders{Utilities.GetArgumentsId(new object[] { 5 })}"] = JsonSerializer.SerializeToElement(55),
+            ["orders_args"] = JsonSerializer.SerializeToElement(66)
+        };
+
+        Assert.Equal(55, instance.GetMethodValue<int>("orders", 5));
+    }
+
+    [Fact]
     public void GetFirstMethodValue_SkipsAFieldWhoseNameStartsTheSame()
     {
         var instance = new TestType();

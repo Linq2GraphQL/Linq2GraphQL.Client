@@ -29,6 +29,12 @@ public static class Utilities
     /// <summary>The length of an alias suffix: an underscore and 16 hex digits.</summary>
     private const int ArgumentsIdLength = 17;
 
+    /// <summary>
+    ///     The alias suffix of a field selected once with arguments. It does not depend on the argument values,
+    ///     so neither does the query text.
+    /// </summary>
+    internal const string StableArgumentsSuffix = "_args";
+
     /// <summary>Separates one argument from the next so that adjacent values cannot run together.</summary>
     private const char Separator = (char)31;
 
@@ -78,8 +84,9 @@ public static class Utilities
 
     /// <summary>
     ///     Identifies a set of field arguments so that the same field requested with different arguments becomes
-    ///     several aliased selections. The result is derived from the argument values only, because the alias has
-    ///     to be recomputed from the same values when the response is read back.
+    ///     several aliased selections; a field requested once gets <see cref="StableArgumentsSuffix"/> instead.
+    ///     The result is derived from the argument values only, because the alias has to be recomputed from the
+    ///     same values when the response is read back.
     /// </summary>
     /// <returns>An alias suffix, or null when there are no arguments to distinguish.</returns>
     public static string GetArgumentsId(IEnumerable<object> objects)
@@ -107,7 +114,7 @@ public static class Utilities
 
     /// <summary>
     ///     True when <paramref name="key"/> is the response key of <paramref name="fieldName"/>: the name itself, or
-    ///     the name with the alias suffix <see cref="GetArgumentsId"/> gives it.
+    ///     the name with the alias suffix <see cref="GetArgumentsId"/> or <see cref="StableArgumentsSuffix"/> gives it.
     /// </summary>
     internal static bool IsResponseKeyOf(string key, string fieldName)
     {
@@ -117,9 +124,9 @@ public static class Utilities
         }
 
         var suffix = key.AsSpan(fieldName.Length);
-        return suffix.IsEmpty || (suffix.Length == ArgumentsIdLength && suffix[0] == '_' &&
-                                  ulong.TryParse(suffix[1..], NumberStyles.AllowHexSpecifier,
-                                      CultureInfo.InvariantCulture, out _));
+        return suffix.IsEmpty || suffix.SequenceEqual(StableArgumentsSuffix.AsSpan()) ||
+               (suffix.Length == ArgumentsIdLength && suffix[0] == '_' &&
+                ulong.TryParse(suffix[1..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _));
     }
 
     public static void ParseExpression(Expression body, QueryNode parent)
